@@ -53,6 +53,15 @@
     if (document.hidden) return;
     fetch("/api/stats", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) { if (s) { apply(s); last = Date.now(); mark(); } }).catch(function () {});
   }
+  // claims that depend on outside services (npm, CI) come from /proof.json
+  function loadProof() {
+    fetch("/proof.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
+      if (!p || !p.claims) return;
+      p.claims.forEach(function (c) { if (/npm/.test(c.claim) && c.status === "live") setStatus("sdk", "Live", LIVE); });
+    }).catch(function () {});
+  }
+  loadProof();
+  setInterval(loadProof, 120000);
   load();
   setInterval(load, 15000);
   setInterval(mark, 1000);

@@ -41,7 +41,7 @@ const rows = [
   ["Limits, whitelist, STOP", `${T("contracts/test")}Contract tests</a>: cap, daily limit, allowlist, STOP by owner or guardian`, "Tested", TESTED, "rules"],
   ["Key rotation · 2-of-3 guardians", `${T("contracts/test")}Recovery drill in tests</a>: rotation, guardian 2-of-3 with veto, cold SLH-DSA key`, "Tested", TESTED, "recovery"],
   ["Hourly receipts · fee engine", `${T("contracts/contracts/engine")}Fee split 50/30/20, burner, rewards, receipts</a>, 2-day timelock. Deploys after the token`, "Tested", TESTED, "engine"],
-  ["SDK · CLI", `<a href="${LINKS.npm}" style="color: inherit; text-decoration: underline; text-underline-offset: 3px">npm i vaultice</a> · end-to-end x402 test on a local chain`, "Live", LIVE, "sdk"],
+  ["SDK · CLI", `<a href="${LINKS.npm}" style="color: inherit; text-decoration: underline; text-underline-offset: 3px">npm i vaultice</a> · end-to-end x402 test on a local chain`, "Tested", TESTED, "sdk"],
   ["Token contract", `<span data-ca-text>CA: Not launched</span>`, "At launch", LATER, "token"],
 ];
 repRe(/<tbody>\s*<tr><td style="font-weight: 600">x402 protocol<\/td>[\s\S]*?<\/tbody>/,"<tbody>\n" + rows.map(([c, e, s, col, k]) =>
