@@ -9,7 +9,7 @@ export function createProof({ token, engine, rpc }) {
   let cache = null;
   const code = async (a) => { try { return (await rpc("eth_getCode", [a, "latest"])).length > 2; } catch { return null; } };
   async function build() {
-    if (cache && Date.now() - cache.at < 120_000) return cache.v;
+    if (cache && Date.now() - cache.at < 60_000) return cache.v;
     const d = engine.deployed(), c = token.config();
     const [npm, ci, mldsa, slhdsa, fac, fees, st, tok] = await Promise.all([
       get("https://registry.npmjs.org/vaultice").then((j) => j["dist-tags"]?.latest).catch(() => null),

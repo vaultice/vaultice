@@ -35,9 +35,26 @@
     else if (note && d && d.factory) note.textContent = "Agent wallets are live (" + fmt(s.wallets, 0) + " wallets, " + fmt(s.payments, 0) + " payments). The fee engine deploys after the token launch; counters fill in then.";
   }
 
+  // a small "live" badge next to the engine counters: when the numbers were last read from the chain
+  var badge = null, last = 0;
+  function mark() {
+    var note = document.querySelector('[data-stat="note"]');
+    if (!note) return;
+    if (!badge) {
+      badge = document.createElement("div");
+      badge.style.cssText = "margin-top:10px;font:500 12px 'JetBrains Mono',monospace;color:#8E8E94;display:flex;align-items:center;gap:8px";
+      badge.innerHTML = '<span style="width:7px;height:7px;border-radius:50%;background:#7FD9A4;box-shadow:0 0 8px #7FD9A4"></span><span data-live-age></span>';
+      note.parentNode.appendChild(badge);
+    }
+    var age = last ? Math.max(0, Math.round((Date.now() - last) / 1000)) : null;
+    badge.querySelector("[data-live-age]").textContent = age == null ? "connecting to Robinhood Chain…" : "live · read from the chain " + age + "s ago";
+  }
   function load() {
-    fetch("/api/stats", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) { if (s) apply(s); }).catch(function () {});
+    if (document.hidden) return;
+    fetch("/api/stats", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (s) { if (s) { apply(s); last = Date.now(); mark(); } }).catch(function () {});
   }
   load();
-  setInterval(load, 60000);
+  setInterval(load, 15000);
+  setInterval(mark, 1000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(); });
 })();

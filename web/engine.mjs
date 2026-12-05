@@ -79,9 +79,11 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
   }
 
   // ---------- live stats
-  let statsCache = null;
-  async function stats() {
-    if (statsCache && Date.now() - statsCache.at < 30_000) return statsCache.v;
+  let statsCache = null, lastGood = null;
+  // if the RPC hiccups, keep showing the last numbers read from the chain instead of blanking the site
+  async function stats() { try { const v = await statsFresh(); lastGood = v; return v; } catch (e) { if (lastGood) return { ...lastGood, stale: true }; throw e; } }
+  async function statsFresh() {
+    if (statsCache && Date.now() - statsCache.at < 12_000) return statsCache.v;
     const d = deployed(), v = { deployed: d.factory ? { factory: d.factory, implementation: d.implementation, fees: d.fees || null, burner: d.burner || null, rewards: d.rewards || null, receipts: d.receipts || null, ...VERIFIERS } : null };
     if (d.factory) {
       const f = C("factory", d.factory);
