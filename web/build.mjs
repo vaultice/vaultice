@@ -37,7 +37,7 @@ const rows = [
   ["Robinhood Chain", "Mainnet, chain 4663 (Arbitrum Orbit L2)", "Live", LIVE, "chain"],
   ["ML-DSA-65 · SLH-DSA", "NIST FIPS 204 and FIPS 205, published Aug 2024", "Live", LIVE, "fips"],
   ["On-chain ML-DSA-65 verifier", `Live on Robinhood Chain at <span style="font-family: 'JetBrains Mono', monospace">0xA6a6…DbE2</span> (unchanged MIT code). ~5.8M gas for one payment, ~323K per payment in a batch of 20`, "Live", LIVE, "verifier"],
-  ["Agent wallet contract", `${T("contracts/test")}19 contract tests</a>, real ML-DSA-65 signatures. Address appears here once deployed`, "Tested", TESTED, "wallet"],
+  ["Agent wallet contract", `${T("contracts/test")}21 contract tests</a>, real ML-DSA-65 signatures. Address appears here once deployed`, "Tested", TESTED, "wallet"],
   ["Limits, whitelist, STOP", `${T("contracts/test")}Contract tests</a>: cap, daily limit, allowlist, STOP by owner or guardian`, "Tested", TESTED, "rules"],
   ["Key rotation · 2-of-3 guardians", `${T("contracts/test")}Recovery drill in tests</a>: rotation, guardian 2-of-3 with veto, cold SLH-DSA key`, "Tested", TESTED, "recovery"],
   ["Hourly receipts · fee engine", `${T("contracts/contracts/engine")}Fee split 50/30/20, burner, rewards, receipts</a>, 2-day timelock. Deploys after the token`, "Tested", TESTED, "engine"],

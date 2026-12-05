@@ -135,6 +135,7 @@ http.createServer(async (req, res) => {
     if (req.method === "GET" && (url.pathname === "/proof" || url.pathname === "/proof/")) { const h = await proof.html().catch(() => null); res.writeHead(h ? 200 : 503, { ...HEADERS, "content-type": TYPES[".html"], "cache-control": "no-cache" }); return res.end(h || "The proof checks did not answer. Try again in a minute."); }
     if (req.method === "GET" && url.pathname === "/proof.json") return json(res, 200, await proof.build().catch(() => ({ error: "checks did not answer" })));
     if (req.method === "GET" && url.pathname === "/llms.txt") { res.writeHead(200, { ...HEADERS, "content-type": TYPES[".txt"] }); return res.end(proof.llms()); }
+    if (url.pathname === "/favicon.ico") return sendFile(res, path.join(PUB, "favicon.png"), { "content-type": "image/png", "cache-control": "public, max-age=86400" });
     if (url.pathname === "/robots.txt") { res.writeHead(200, { ...HEADERS, "content-type": "text/plain" }); return res.end("User-agent: *\nDisallow: /owner-\nDisallow: /api/\n"); }
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/v1/")) {
       if (limited(ip)) return json(res, 429, { error: "Too many requests. Try again in a minute." });
