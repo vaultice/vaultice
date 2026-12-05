@@ -11,9 +11,9 @@ Site: [vaultice.cloud](https://vaultice.cloud) · Proof with live checks: [vault
 
 | Part | Folder | What it is | State |
 |---|---|---|---|
-| Wallet + factory | [`contracts/contracts/wallet`](contracts/contracts/wallet) | `VaulticeWallet` (ML-DSA-65 `pay` / `payBatch`, rules, STOP, rotation, recovery), `VaulticeFactory` (clones, fee hook, holder quota) | 19 tests; deploys from the owner panel |
+| Wallet + factory | [`contracts/contracts/wallet`](contracts/contracts/wallet) | `VaulticeWallet` (ML-DSA-65 `pay` / `payBatch`, rules, STOP, rotation, recovery), `VaulticeFactory` (clones, fee hook, holder quota) | 21 tests; deploys from the owner panel |
 | PQ verifiers | [`contracts/contracts/pq`](contracts/contracts/pq) | On-chain ML-DSA-65 and SLH-DSA-SHA2-128s verification, already live on Robinhood Chain | live (unchanged MIT code, see [NOTICE.md](contracts/NOTICE.md)) |
-| Fee engine | [`contracts/contracts/engine`](contracts/contracts/engine) | `VaulticeFees` (0.5% fee split 50% buyback & burn / 30% holders / 20% ops, 2-day timelock), `VaulticeBurner`, `VaulticeRewards` (hourly Merkle rounds, paid out to holders), `VaulticeReceipts` (hourly root of every payment) | tested; deploys after the token |
+| Fee engine | [`contracts/contracts/engine`](contracts/contracts/engine) | `VaulticeFees` (0.5% fee split 50% buyback & burn / 30% holders / 20% ops, 2-day timelock), `VaulticeBurner` (USDG -> ETH through the fixed Uniswap v3 USDG/WETH pool, then buy and burn via the Pons curve or the Uniswap pool), `VaulticeRewards` (hourly Merkle rounds, paid out to holders), `VaulticeReceipts` (hourly root of every payment) | tested; deploys after the token |
 | SDK + CLI | [`sdk`](sdk) | `npm i vaultice`: create wallets, set rules, `agent.fetch` (x402), `stop`, `rotateKey`, and `paymentRequired` / `verifyPayment` for sellers | 5 offline tests + local end-to-end x402 test |
 | Site | [`web`](web) | vaultice.cloud: live stats from the contracts, `/proof`, owner panel (signed in the owner's wallet), x402 demo API, hourly keeper | live |
 

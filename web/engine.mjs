@@ -11,6 +11,10 @@ const lc = (a) => String(a || "").toLowerCase();
 export const USDG = "0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168";
 export const VERIFIERS = { mldsa: "0xA6a6811188769EA93cB97629EDBC2588F417DbE2", slhdsa: "0x4b2089E758B83b6fcd7F07C7F0D3195BBf25E716" };
 const DEAD = "0x000000000000000000000000000000000000dEaD";
+// Uniswap on Robinhood Chain: the v3 USDG/WETH 0.01% pool (fee token -> ETH) and the Universal Router (token after it leaves the curve)
+export const USDG_WETH_POOL = process.env.USDG_WETH_POOL || "0x52e65b17fb6e5ba00ed806f37afcd2daa50271ca";
+export const UNIVERSAL_ROUTER = process.env.V4_ROUTER || "0x8876789976dEcBfCbBbe364623C63652db8C0904";
+const V3 = ["function token0() view returns (address)", "function token1() view returns (address)", "function slot0() view returns (uint160 sqrtPriceX96, int24 tick, uint16, uint16, uint16, uint8, bool)"];
 const ERC20 = ["function balanceOf(address) view returns (uint256)", "function totalSupply() view returns (uint256)"];
 
 export function createEngine({ dataDir, provider, token, art, minHold = BigInt(process.env.MIN_HOLD || "1000000") * 10n ** 18n, freePerDay = Number(process.env.FREE_PER_DAY || 100) }) {
@@ -18,6 +22,7 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
   const read = (n, d) => { try { return JSON.parse(fs.readFileSync(F(n), "utf8")); } catch { return d; } };
   const write = (n, v) => { const t = F(n) + ".tmp"; fs.writeFileSync(t, JSON.stringify(v, null, 1), { mode: 0o600 }); fs.renameSync(t, F(n)); };
   const C = (k, a, runner = provider) => new ethers.Contract(a, art[k].abi, runner);
+  const C2 = (a) => new ethers.Contract(a, ERC20, provider);
   const deployed = () => read("deploy.json", {});
 
   // ---------- keeper key (gas only; see header)
@@ -38,7 +43,13 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
     if (!c.ca) return { id: "wait-ca", label: "Post the CA (step 1) to deploy the fee engine: it needs the token address" };
     const route = await token.routeOf(c.ca).catch(() => null);
     const curve = route?.kind === "pons" ? route.curve : ethers.ZeroAddress;
-    if (!d.burner) return { id: "burner", label: "Deploy the Burner (bought tokens can only go to 0x…dEaD)", tx: await withGas(owner, { to: null, value: "0x0", data: deployData("burner", [owner, c.ca, curve, keeper.address]) }) };
+    if (!d.burner) {
+      const pool = new ethers.Contract(USDG_WETH_POOL, V3, provider);
+      const [t0, t1] = await Promise.all([pool.token0(), pool.token1()]);
+      const weth = lc(t0) === lc(USDG) ? t1 : t0;
+      const launch = { router: UNIVERSAL_ROUTER, ethCap: ethers.parseEther(process.env.BURN_ETH_CAP || "0.5"), quote: USDG, quotePool: USDG_WETH_POOL, weth, quoteCap: ethers.parseUnits(process.env.BURN_USDG_CAP || "5000", 6) };
+      return { id: "burner", label: "Deploy the Burner (it can only buy the token and send it to 0x…dEaD; USDG fees go through the Uniswap v3 USDG/WETH pool first)", tx: await withGas(owner, { to: null, value: "0x0", data: deployData("burner", [owner, c.ca, curve, keeper.address, launch]) }) };
+    }
     if (!d.rewards) return { id: "rewards", label: "Deploy holder Rewards (hourly rounds)", tx: await withGas(owner, { to: null, value: "0x0", data: deployData("rewards", [owner, keeper.address]) }) };
     if (!d.receipts) return { id: "receipts", label: "Deploy hourly Receipts", tx: await withGas(owner, { to: null, value: "0x0", data: deployData("receipts", [owner, keeper.address]) }) };
     if (!d.fees) return { id: "fees", label: "Deploy the fee engine (50% burn / 30% holders / 20% ops, 2-day timelock)", tx: await withGas(owner, { to: null, value: "0x0", data: deployData("fees", [owner, USDG, d.burner, d.rewards, owner]) }) };
@@ -103,14 +114,15 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
 
   // ---------- x402 demo seller: 0.001 USDG per call, paid by any Vaultice wallet
   const DEMO_PRICE = 1000n; // 0.001 USDG (6 decimals)
-  const issued = new Map(), used = new Set(read("demo-used.json", []));
+  const issued = new Map(Object.entries(read("demo-issued.json", {})).map(([k, v]) => [k, Number(v)])), used = new Set(read("demo-used.json", []));
+  const saveIssued = () => write("demo-issued.json", Object.fromEntries(issued));
   const demoPayTo = () => process.env.DEMO_PAYTO || deployed().admin || null;
   function demoChallenge(resource) {
     const d = deployed(), payTo = demoPayTo();
     if (!d.factory || !payTo) throw bad("The demo opens once the wallet factory is deployed.", 503);
     const ref = ethers.hexlify(ethers.randomBytes(32));
     for (const [k, t] of issued) if (Date.now() - t > 600_000) issued.delete(k);
-    issued.set(ref, Date.now());
+    issued.set(ref, Date.now()); saveIssued();
     return { x402Version: 1, error: "X-PAYMENT header is required", accepts: [{ scheme: "vaultice-exact", network: "robinhood", maxAmountRequired: String(DEMO_PRICE), resource, description: "Vaultice demo: one forecast for 0.001 USDG", mimeType: "application/json", payTo, asset: USDG, maxTimeoutSeconds: 600, extra: { ref, chainId: 4663, factory: d.factory } }] };
   }
   async function demoVerify(header) {
@@ -126,7 +138,7 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
     const ok = rc.logs.some((g) => { if (lc(g.address) !== lc(wallet)) return false; let e; try { e = iface.parseLog(g); } catch { return false; }
       return e?.name === "Paid" && e.args.ref === ref && lc(e.args.to) === lc(demoPayTo()) && lc(e.args.token) === lc(USDG) && e.args.amount >= DEMO_PRICE; });
     if (!ok) throw bad("No matching Paid event in that transaction.", 402);
-    issued.delete(ref); used.add(ref); used.add(lc(hash)); write("demo-used.json", [...used].slice(-5000));
+    issued.delete(ref); saveIssued(); used.add(ref); used.add(lc(hash)); write("demo-used.json", [...used].slice(-5000));
     return { wallet, tx: hash, block: rc.blockNumber };
   }
 
@@ -143,13 +155,35 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
       const [u0, u1] = await Promise.all([fe.unreleased(USDG, 0), fe.unreleased(ethers.ZeroAddress, 0)]);
       if (u0 > 0n || u1 > 0n) { const r = await (await fe.release()).wait(); log("release", r.hash); }
     } catch (e) { log("release failed:", e.shortMessage || e.message); }
-    // 2) burn the ETH the burner holds through the Pons curve (tokens go straight to DEAD)
+    // 2a) USDG fees -> ETH through the fixed v3 pool (min out from the pool price, 2% slippage)
     try {
-      const b = C("burner", d.burner, keeperWallet); const eth = await provider.getBalance(d.burner);
-      if (eth > 10n ** 12n && (await b.curve()) !== ethers.ZeroAddress) {
-        const q = await token.quote(Number(ethers.formatEther(eth)) * (await token.ethUsd()), d.burner).catch(() => null);
-        const min = q ? ethers.parseUnits(String(Math.floor(q.minTokens)), 18) : 1n;
-        const r = await (await b.burnViaCurve(eth, min > 0n ? min : 1n)).wait(); log("burnViaCurve", r.hash);
+      const b = C("burner", d.burner, keeperWallet), usdgBal = await C2(USDG).balanceOf(d.burner);
+      if (usdgBal >= BigInt(process.env.BURN_MIN_USDG || 200_000)) { // 0.20 USDG
+        const pool = new ethers.Contract(await b.quotePool(), V3, provider);
+        const [[sp], t0] = await Promise.all([pool.slot0(), pool.token0()]);
+        const p = (Number(sp) / 2 ** 96) ** 2; // token1 per token0, raw units
+        const wethOut = lc(t0) === lc(USDG) ? Number(usdgBal) * p : Number(usdgBal) / p;
+        const min = BigInt(Math.floor(wethOut * 0.98));
+        const r = await (await b.sellQuote(usdgBal, min)).wait(); log("sellQuote", ethers.formatUnits(usdgBal, 6), "USDG", r.hash);
+      }
+    } catch (e) { log("sellQuote failed:", e.shortMessage || e.message); }
+    // 2b) burn the ETH the burner holds: Pons curve before graduation, the Uniswap pool after (tokens go straight to DEAD).
+    //     Never without a fresh on-chain quote: no quote, no burn this round.
+    try {
+      const b = C("burner", d.burner, keeperWallet), eth = await provider.getBalance(d.burner), c = token.config();
+      const route = c.ca ? await token.routeOf(c.ca).catch(() => null) : null;
+      if (eth > 10n ** 12n && route) {
+        const usd = Number(ethers.formatEther(eth)) * (await token.ethUsd());
+        const q = await token.quote(Math.max(usd, 0.000001), d.burner).catch((e) => { log("no quote, burn skipped:", e.message); return null; });
+        if (q) {
+          const min = ethers.parseUnits(q.minTokens.toFixed(6), 18) > 0n ? ethers.parseUnits(q.minTokens.toFixed(6), 18) : 1n;
+          if (route.phase === 2) { // pool created: Universal Router swap, recipient 0x…dEaD
+            const tx = token.buildTx(c.ca, route, eth, min);
+            const r = await (await b.burnViaRouter(ethers.ZeroAddress, eth, tx.data, min)).wait(); log("burnViaRouter", r.hash);
+          } else if ((await b.curve()) !== ethers.ZeroAddress) {
+            const r = await (await b.burnViaCurve(eth, min)).wait(); log("burnViaCurve", r.hash);
+          }
+        }
       }
     } catch (e) { log("burn failed:", e.shortMessage || e.message); }
     // 3) commit the receipt for the last finished hour
@@ -171,8 +205,14 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
     let h = read("holders.json", null);
     if (!h || lc(h.ca) !== lc(ca)) h = { ca, from: Number(process.env.TOKEN_FROM_BLOCK || 0), bal: {} };
     const head = await provider.getBlockNumber();
-    if (!h.from) { // find the token's creation block by binary search on code
-      let lo = 0, hi = head; while (lo < hi) { const mid = (lo + hi) >> 1; if ((await provider.getCode(ca, mid)) === "0x") lo = mid + 1; else hi = mid; } h.from = lo;
+    if (!h.from) { // the token's first mint: walk back in 500k-block windows over Transfer(from 0x0) logs
+      const ZERO_T = ethers.zeroPadValue(ethers.ZeroAddress, 32); let first = null;
+      for (let to = head; to > 0 && first === null; to -= 500_000) {
+        const logs = await provider.getLogs({ address: ca, topics: [TRANSFER, ZERO_T], fromBlock: Math.max(0, to - 499_999), toBlock: to });
+        if (logs.length) first = logs[0].blockNumber; else if (h.seenAny) break;
+        if (logs.length) h.seenAny = true;
+      }
+      h.from = first ?? Math.max(0, head - 500_000);
     }
     for (let b = h.from; b <= head; b += 10_000) {
       const to = Math.min(head, b + 9_999);

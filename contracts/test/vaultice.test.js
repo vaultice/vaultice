@@ -21,7 +21,7 @@ async function signPay(wallet, sk, p) {
 describe("Vaultice", function () {
   this.timeout(600_000);
   let admin, owner, api, other, g1, g2, g3, keeper, ops, holderA, holderB;
-  let mldsa, slhdsa, usdg, vtoken, curve, burner, fees, rewards, receipts, factory, wallet;
+  let mldsa, slhdsa, usdg, vtoken, curve, burner, fees, rewards, receipts, factory, wallet, weth, v3;
   let keys, keys2, rkeys, exp, exp2;
 
   const deadline = async () => BigInt((await time.latest()) + 3600);
@@ -35,7 +35,11 @@ describe("Vaultice", function () {
     usdg = await T.deploy("USD Global", "USDG", 6);
     vtoken = await T.deploy("Vaultice", "VLT", 18);
     curve = await (await ethers.getContractFactory("MockPonsCurve")).deploy(await vtoken.getAddress(), 1000n);
-    burner = await (await ethers.getContractFactory("VaulticeBurner")).deploy(admin.address, await vtoken.getAddress(), await curve.getAddress(), keeper.address);
+    weth = await (await ethers.getContractFactory("MockWETH")).deploy();
+    v3 = await (await ethers.getContractFactory("MockV3Pool")).deploy(await usdg.getAddress(), await weth.getAddress(), 10n ** 9n); // 1 USDG unit -> 1e9 wei (1 USDG = 0.001 ETH)
+    await admin.sendTransaction({ to: await weth.getAddress(), value: ethers.parseEther("5") });
+    burner = await (await ethers.getContractFactory("VaulticeBurner")).deploy(admin.address, await vtoken.getAddress(), await curve.getAddress(), keeper.address,
+      { router: ethers.ZeroAddress, ethCap: 0, quote: await usdg.getAddress(), quotePool: await v3.getAddress(), weth: await weth.getAddress(), quoteCap: usd(1000) });
     rewards = await (await ethers.getContractFactory("VaulticeRewards")).deploy(admin.address, keeper.address);
     receipts = await (await ethers.getContractFactory("VaulticeReceipts")).deploy(admin.address, keeper.address);
     fees = await (await ethers.getContractFactory("VaulticeFees")).deploy(admin.address, await usdg.getAddress(), await burner.getAddress(), await rewards.getAddress(), ops.address);
@@ -219,12 +223,46 @@ describe("Vaultice", function () {
   });
 
   describe("burner, rewards, receipts", () => {
-    it("burner buys the token and can only send it to DEAD", async () => {
+    it("burner buys the token and can only send it to DEAD (curve path)", async () => {
       await admin.sendTransaction({ to: await burner.getAddress(), value: ethers.parseEther("0.01") });
       await expect(burner.connect(other).burnViaCurve(ethers.parseEther("0.01"), 1n)).to.be.revertedWithCustomError(burner, "NotKeeper");
       await (await burner.connect(keeper).burnViaCurve(ethers.parseEther("0.01"), 1n)).wait();
       expect(await vtoken.balanceOf("0x000000000000000000000000000000000000dEaD")).to.be.greaterThan(0n);
       expect(await burner.burnCount()).to.equal(1n);
+    });
+
+    it("burner turns its USDG into ETH through the fixed v3 pool, only for the keeper, never paying the pool more", async () => {
+      const bal = await usdg.balanceOf(await burner.getAddress());
+      expect(bal).to.be.greaterThan(0n);
+      await expect(burner.connect(other).sellQuote(bal, 1n)).to.be.revertedWithCustomError(burner, "NotKeeper");
+      await expect(burner.uniswapV3SwapCallback(1, 0, "0x")).to.be.revertedWithCustomError(burner, "NotPool");
+      await (await v3.setCheat(true)).wait();
+      await expect(burner.connect(keeper).sellQuote(bal, 1n)).to.be.revertedWithCustomError(burner, "OverspentToken");
+      await (await v3.setCheat(false)).wait();
+      await expect(burner.connect(keeper).sellQuote(bal, bal * 10n ** 9n + 1n)).to.be.revertedWithCustomError(burner, "NotEnoughBurned");
+      const ethBefore = await ethers.provider.getBalance(await burner.getAddress());
+      await (await burner.connect(keeper).sellQuote(bal, bal * 10n ** 9n)).wait();
+      expect((await ethers.provider.getBalance(await burner.getAddress())) - ethBefore).to.equal(bal * 10n ** 9n);
+      expect(await usdg.balanceOf(await burner.getAddress())).to.equal(0n);
+      // and that ETH can be burned
+      const dead = await vtoken.balanceOf("0x000000000000000000000000000000000000dEaD");
+      await (await burner.connect(keeper).burnViaCurve(bal * 10n ** 9n, 1n)).wait();
+      expect(await vtoken.balanceOf("0x000000000000000000000000000000000000dEaD")).to.be.greaterThan(dead);
+    });
+
+    it("rewards: a holder that refuses ETH is skipped, the others are paid", async () => {
+      const rej = await (await ethers.getContractFactory("Rejecter")).deploy();
+      await admin.sendTransaction({ to: await rewards.getAddress(), value: 3000n });
+      const leaf = (acc, amt) => ethers.keccak256(ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [acc, amt])));
+      const la = leaf(await rej.getAddress(), 1000n), lb = leaf(holderB.address, 2000n);
+      const root = la < lb ? ethers.keccak256(ethers.concat([la, lb])) : ethers.keccak256(ethers.concat([lb, la]));
+      const now = BigInt(await time.latest());
+      await (await rewards.connect(keeper).postRound(ethers.ZeroAddress, root, 3000n, 2, now - 60n, now)).wait();
+      const id = (await rewards.roundCount()) - 1n;
+      const before = await ethers.provider.getBalance(holderB.address);
+      await (await rewards.connect(other).payoutMany(id, [await rej.getAddress(), holderB.address], [1000n, 2000n], [[lb], [la]])).wait();
+      expect((await ethers.provider.getBalance(holderB.address)) - before).to.equal(2000n);
+      expect(await rewards.claimed(id, await rej.getAddress())).to.equal(false);
     });
 
     it("rewards: a round can only promise what the pool holds; payouts go only to the account in the leaf", async () => {
@@ -237,11 +275,12 @@ describe("Vaultice", function () {
       await expect(rewards.connect(keeper).postRound(await usdg.getAddress(), root, pool + 1n, 2, now - 3600n, now)).to.be.revertedWithCustomError(rewards, "OverBudget");
       await expect(rewards.connect(other).postRound(await usdg.getAddress(), root, pool, 2, now - 3600n, now)).to.be.revertedWithCustomError(rewards, "NotKeeper");
       await (await rewards.connect(keeper).postRound(await usdg.getAddress(), root, pool, 2, now - 3600n, now)).wait();
-      await expect(rewards.payout(0, holderA.address, a + 1n, [lb])).to.be.revertedWithCustomError(rewards, "BadProof");
-      await (await rewards.connect(other).payoutMany(0, [holderA.address, holderB.address], [a, b], [[lb], [la]])).wait();
+      const rid = (await rewards.roundCount()) - 1n;
+      await expect(rewards.payout(rid, holderA.address, a + 1n, [lb])).to.be.revertedWithCustomError(rewards, "BadProof");
+      await (await rewards.connect(other).payoutMany(rid, [holderA.address, holderB.address], [a, b], [[lb], [la]])).wait();
       expect(await usdg.balanceOf(holderA.address)).to.equal(a);
       expect(await usdg.balanceOf(holderB.address)).to.equal(b);
-      await expect(rewards.payout(0, holderA.address, a, [lb])).to.be.revertedWithCustomError(rewards, "AlreadyClaimed");
+      await expect(rewards.payout(rid, holderA.address, a, [lb])).to.be.revertedWithCustomError(rewards, "AlreadyClaimed");
       expect(await rewards.available(await usdg.getAddress())).to.equal(0n);
     });
 

@@ -48,6 +48,7 @@ contract VaulticeRewards is EngineAdmin {
     event RoundPosted(uint256 indexed round, address indexed token, bytes32 root, uint256 total, uint32 holders, uint64 start, uint64 end);
     event RewardPaid(uint256 indexed round, address indexed account, address indexed token, uint256 amount);
     event RoundClosed(uint256 indexed round, uint256 returned);
+    event PayoutSkipped(uint256 indexed round, address indexed account);
     event KeeperQueued(address keeper, uint64 eta);
     event KeeperChanged(address keeper);
     event Funded(address indexed from, uint256 amount);
@@ -95,7 +96,11 @@ contract VaulticeRewards is EngineAdmin {
 
     function payoutMany(uint256 id, address[] calldata accounts, uint256[] calldata amounts, bytes32[][] calldata proofs) external {
         if (accounts.length != amounts.length || accounts.length != proofs.length) revert BadParam();
-        for (uint256 i; i < accounts.length; ++i) if (!claimed[id][accounts[i]]) payout(id, accounts[i], amounts[i], proofs[i]);
+        // one holder that refuses a transfer must not block the others: it is skipped and can be paid later
+        for (uint256 i; i < accounts.length; ++i) {
+            if (claimed[id][accounts[i]]) continue;
+            try this.payout(id, accounts[i], amounts[i], proofs[i]) {} catch { emit PayoutSkipped(id, accounts[i]); }
+        }
     }
 
     /// @notice After EXPIRY, return a round's unpaid remainder to the pool. Anyone may call.

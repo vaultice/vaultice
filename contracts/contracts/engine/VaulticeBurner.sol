@@ -8,6 +8,16 @@ interface IPonsCurve {
     function buy(uint256 quoteIn, uint256 minTokensOut, address recipient) external payable returns (uint256);
 }
 
+interface IV3Pool {
+    function token0() external view returns (address);
+    function swap(address recipient, bool zeroForOne, int256 amountSpecified, uint160 sqrtPriceLimitX96, bytes calldata data)
+        external returns (int256 amount0, int256 amount1);
+}
+
+interface IWETH {
+    function withdraw(uint256 amount) external;
+}
+
 /// @notice Read-only view of VaulticeFees used to label burns.
 interface IFeesReleased {
     function released(address token, uint8 bucket) external view returns (uint256);
@@ -106,18 +116,77 @@ contract VaulticeBurner is EngineAdmin {
         _;
     }
 
-    constructor(address admin_, address vtoken_, address curve_, address keeper_) EngineAdmin(admin_) {
+    // ------------------------------------------------------------------ fee token (USDG) -> ETH, fixed at deploy
+    /// @notice The fee token the engine collects (USDG) and the Uniswap v3 USDG/WETH pool used to turn it into ETH.
+    address public immutable quote;
+    address public immutable quotePool;
+    address public immutable weth;
+    bool private _inSwap;
+    uint256 private _maxOwed;
+
+    struct Launch {
+        address router;     // DEX router for the token after it leaves the curve (0 = none yet)
+        uint256 ethCap;     // daily ETH cap on the router path
+        address quote;      // USDG
+        address quotePool;  // Uniswap v3 USDG/WETH pool (0 = USDG buyback off)
+        address weth;
+        uint256 quoteCap;   // daily USDG cap on the USDG -> ETH path
+    }
+
+    event QuoteSold(uint256 quoteIn, uint256 ethOut);
+
+    error NotPool();
+
+    constructor(address admin_, address vtoken_, address curve_, address keeper_, Launch memory l) EngineAdmin(admin_) {
         if (vtoken_.code.length == 0) revert BadParam();
         vtoken = vtoken_;
         curve = curve_;
         keeper = keeper_;
+        router = l.router;
+        quote = l.quote;
+        quotePool = l.quotePool;
+        weth = l.weth;
+        if (l.router != address(0)) { dailyCap[address(0)] = l.ethCap; emit RouterChanged(l.router); emit CapChanged(address(0), l.ethCap); }
+        if (l.quotePool != address(0)) { dailyCap[l.quote] = l.quoteCap; emit CapChanged(l.quote, l.quoteCap); }
         emit CurveChanged(curve_);
         emit KeeperChanged(keeper_);
     }
 
     receive() external payable {
+        if (msg.sender == weth) return; // WETH unwrap, not a funding
         totalReceivedEth[msg.sender] += msg.value;
         emit Funded(msg.sender, msg.value);
+    }
+
+    /// @notice Turn `amountIn` USDG held here into ETH through the fixed Uniswap v3 pool. The ETH stays here and can
+    ///         only leave through the burn paths. Must yield at least `minEthOut`; bounded by the daily USDG cap.
+    function sellQuote(uint256 amountIn, uint256 minEthOut) external onlyKeeper nonReentrant returns (uint256 ethOut) {
+        address pool = quotePool;
+        if (pool == address(0)) revert PathOff();
+        if (amountIn == 0 || amountIn > IERC20Min(quote).balanceOf(address(this))) revert BadParam();
+        _useCap(quote, amountIn);
+        bool zeroForOne = IV3Pool(pool).token0() == quote;
+        uint256 ethBefore = address(this).balance;
+        uint256 wethBefore = IERC20Min(weth).balanceOf(address(this));
+        _inSwap = true;
+        _maxOwed = amountIn;
+        IV3Pool(pool).swap(address(this), zeroForOne, int256(amountIn), zeroForOne ? 4295128740 : 1461446703485210103287273052203988822378723970341, "");
+        _inSwap = false;
+        _maxOwed = 0;
+        uint256 got = IERC20Min(weth).balanceOf(address(this)) - wethBefore;
+        IWETH(weth).withdraw(got);
+        ethOut = address(this).balance - ethBefore;
+        if (ethOut == 0 || ethOut < minEthOut) revert NotEnoughBurned();
+        totalSpent[quote] += amountIn;
+        emit QuoteSold(amountIn, ethOut);
+    }
+
+    /// @dev Uniswap v3 pays out first, then asks for the input here. Only the fixed pool, only during sellQuote.
+    function uniswapV3SwapCallback(int256 amount0Delta, int256 amount1Delta, bytes calldata) external {
+        if (msg.sender != quotePool || !_inSwap) revert NotPool();
+        uint256 owed = uint256(amount0Delta > 0 ? amount0Delta : amount1Delta);
+        if (owed > _maxOwed) revert OverspentToken();
+        quote.send(msg.sender, owed);
     }
 
     // ------------------------------------------------------------------ burning
