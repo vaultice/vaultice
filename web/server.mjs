@@ -87,6 +87,11 @@ async function api(req, res, url) {
   if (k === "GET /api/token" || k === "GET /api/burns") return json(res, 200, await token.publicView().catch(() => ({ live: false })));
   if (k === "GET /api/stats") return json(res, 200, { ...(await engine.stats().catch(() => ({ deployed: null }))), token: await token.publicView().catch(() => ({ live: false })), rewards: engine.rewardLog().slice(0, 10) });
   if (k === "GET /api/health") return json(res, 200, { ok: true });
+  // the site's "Try the x402 demo" button: sends the real request to /v1/demo/forecast and returns what it answered
+  if (k === "GET /api/demo-probe") {
+    const r = await fetch(`http://127.0.0.1:${PORT}/v1/demo/forecast`, { signal: AbortSignal.timeout(10000), headers: { "x-forwarded-for": "probe" } });
+    return json(res, 200, { status: r.status, statusText: r.statusText, body: await r.json().catch(() => null) });
+  }
   if (k === "POST /api/auth/nonce") { const b = await body(req); return json(res, 200, nonce(b.wallet)); }
   if (k === "POST /api/auth/verify") { const b = await body(req), t = verify(b.wallet, b.nonce, b.signature); res.setHeader("set-cookie", `${COOKIE}=${t}; Path=/; Max-Age=${30 * 86400}; HttpOnly; SameSite=Strict${req.headers["x-forwarded-proto"] === "https" ? "; Secure" : ""}`); return json(res, 200, { ok: true }); }
   if (k === "POST /api/auth/logout") { const t = tokenOf(req); if (t) { sessions.delete(sha(t)); saveSessions(); } res.setHeader("set-cookie", `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`); return json(res, 200, { ok: true }); }
