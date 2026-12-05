@@ -34,6 +34,13 @@
     if (d && d.fees) put("fees", fmt(s.feesUsdg, 4));
     if (d && d.burner) put("burned", fmt(s.burnedTokens, 0));
     if (d && d.rewards) put("rewards", fmt(s.rewardsPaidUsdg, 2));
+    // the live demo agent: its last real payment on mainnet
+    var al = document.querySelector("[data-agent-last]"), run = s.demoAgent && s.demoAgent.runs && s.demoAgent.runs.filter(function (r) { return r.ok; })[0];
+    if (al && run) {
+      var mins = Math.max(0, Math.round((Date.now() - Date.parse(run.at)) / 60000));
+      var ago = mins < 60 ? mins + " min ago" : Math.round(mins / 60) + " h ago";
+      al.innerHTML = '<span style="color:#7FD9A4">●</span> Live demo agent paid the x402 API ' + ago + ': 402 → ML-DSA-65 signature (' + run.sigBytes + ' bytes) → 200 · <a style="color:#C9C9CE;text-decoration:underline" href="https://robinhoodchain.blockscout.com/tx/' + run.tx + '" target="_blank" rel="noopener">tx ' + run.tx.slice(0, 10) + '…</a>';
+    }
     var burned = document.querySelector('[data-stat="burned"]'), rewards = document.querySelector('[data-stat="rewards"]'), note = document.querySelector('[data-stat="note"]');
     if (d && d.burner && burned) burned.textContent = fmt(s.burnedTokens, 0);
     if (d && d.rewards && rewards) rewards.textContent = fmt(s.rewardsPaidUsdg, 2) + " USDG";

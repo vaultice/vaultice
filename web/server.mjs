@@ -16,6 +16,7 @@ import { ethers } from "ethers";
 import { createToken } from "./owner/token.mjs";
 import { createEngine, USDG, VERIFIERS } from "./engine.mjs";
 import { createProof } from "./proof.mjs";
+import { createAgent } from "./agent.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(DIR, "public");
@@ -40,7 +41,8 @@ const token = createToken({ dataDir: DATA });
 const art = JSON.parse(fs.readFileSync(path.join(DIR, "owner", "artifacts.json"), "utf8"));
 const engine = createEngine({ dataDir: DATA, provider: token.provider, token, art });
 const rpc = (m, p) => token.provider.send(m, p);
-const proof = createProof({ token, engine, rpc });
+const agent = createAgent({ dataDir: DATA, provider: token.provider, engine, art, usdg: USDG, keeperKey: engine.keeperKey() });
+const proof = createProof({ token, engine, rpc, agent });
 
 // ---------- owner sign-in (as in the Crusader / Shikigami panels)
 const COOKIE = "vx_s", nonces = new Map();
@@ -85,7 +87,7 @@ const PANEL_CSP = HEADERS["content-security-policy"].replace("connect-src 'self'
 async function api(req, res, url) {
   const k = `${req.method} ${url.pathname}`;
   if (k === "GET /api/token" || k === "GET /api/burns") return json(res, 200, await token.publicView().catch(() => ({ live: false })));
-  if (k === "GET /api/stats") return json(res, 200, { ...(await engine.stats().catch(() => ({ deployed: null }))), token: await token.publicView().catch(() => ({ live: false })), rewards: engine.rewardLog().slice(0, 10) });
+  if (k === "GET /api/stats") return json(res, 200, { ...(await engine.stats().catch(() => ({ deployed: null }))), token: await token.publicView().catch(() => ({ live: false })), rewards: engine.rewardLog().slice(0, 10), demoAgent: agent.status() });
   if (k === "GET /api/health") return json(res, 200, { ok: true });
   // the site's "Try the x402 demo" button: sends the real request to /v1/demo/forecast and returns what it answered
   if (k === "GET /api/demo-probe") {
@@ -161,4 +163,4 @@ http.createServer(async (req, res) => {
   });
 }).listen(PORT, process.env.HOST || "0.0.0.0", () => console.log(`Vaultice on http://${process.env.HOST || "localhost"}:${PORT} · keeper ${engine.keeperAddress}`));
 
-if (process.env.KEEPER !== "off") engine.startKeeper();
+if (process.env.KEEPER !== "off") { engine.startKeeper(); agent.start(); }

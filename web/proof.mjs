@@ -5,7 +5,7 @@ const GH = "https://github.com/vaultice/vaultice", EXP = "https://robinhoodchain
 const SRC = (p) => `${GH}/tree/main/${p}`;
 async function get(url) { const r = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "vaultice-proof", accept: "application/json" } }); if (!r.ok) throw new Error(String(r.status)); return r.json(); }
 
-export function createProof({ token, engine, rpc }) {
+export function createProof({ token, engine, rpc, agent }) {
   let cache = null;
   const code = async (a) => { try { return (await rpc("eth_getCode", [a, "latest"])).length > 2; } catch { return null; } };
   async function build() {
@@ -22,12 +22,21 @@ export function createProof({ token, engine, rpc }) {
       { claim: "ML-DSA-65 (FIPS 204) and SLH-DSA (FIPS 205) signatures verified on-chain", status: mldsa && slhdsa ? "live" : "pending", evidence: `verifier contracts on Robinhood Chain: ML-DSA-65 ${VERIFIERS.mldsa.slice(0, 6)}…${VERIFIERS.mldsa.slice(-4)} ${mldsa ? "has code" : "?"}, SLH-DSA ${VERIFIERS.slhdsa.slice(0, 6)}…${VERIFIERS.slhdsa.slice(-4)} ${slhdsa ? "has code" : "?"} (unchanged MIT code, see NOTICE.md)`, link: `${EXP}/address/${VERIFIERS.mldsa}`, source: SRC("contracts/contracts/pq") },
       { claim: "Agent wallets: ML-DSA-65 agent key, daily limit, per-payment cap, allowlist, STOP, key rotation, guardian 2-of-3 and cold SLH-DSA recovery", status: fac ? "live" : "tested", evidence: fac ? `factory ${d.factory}, ${st?.wallets ?? "?"} wallets, ${st?.payments ?? "?"} payments` : "21 contract tests with real post-quantum signatures; deploys from the owner panel", link: fac ? `${EXP}/address/${d.factory}` : `${GH}/actions`, source: SRC("contracts/contracts/wallet") },
       { claim: "Batch payments: one ML-DSA-65 signature for up to 64 payments", status: fac ? "live" : "tested", evidence: "test: 20 payments in one batch, ~323K gas each vs ~5.8M for a single payment", source: SRC("contracts/test") },
-      { claim: "x402 payments from a Vaultice wallet, verified by the seller on chain", status: fac ? "live" : "tested", evidence: fac ? `demo API ${SITE}/v1/demo/forecast answers 402 and accepts Vaultice payments (0.001 USDG)` : "end-to-end test on a local chain: 402 -> pay -> 200, replay refused, STOP refused, old key refused", link: fac ? `${SITE}/v1/demo` : null, source: SRC("sdk/test/e2e-local.js") },
+      (() => { const run = agent?.status().runs.find((r) => r.ok); return { claim: "x402 payments from a Vaultice wallet, signed with ML-DSA-65 and verified by the seller on chain", status: run ? "live" : fac ? "tested" : "tested",
+        evidence: run ? `demo agent ${run.wallet} paid ${SITE}/v1/demo/forecast on mainnet at ${run.at.slice(0, 16).replace("T", " ")} UTC: 402 -> pay (${run.sigBytes}-byte ML-DSA-65 signature, ${run.gas} gas) -> 200` : fac ? `demo API answers 402 (0.001 USDG); the live demo agent starts once it is funded` : "end-to-end test on a local chain: 402 -> pay -> 200, replay refused, STOP refused, old key refused",
+        link: run ? `${EXP}/tx/${run.tx}` : fac ? `${SITE}/v1/demo` : null, source: SRC("web/agent.mjs") }; })(),
       { claim: "SDK and CLI on npm (vaultice)", status: npm ? "live" : "pending", evidence: npm ? `npm vaultice@${npm}: npx vaultice help` : "npm registry did not answer", link: "https://www.npmjs.com/package/vaultice", source: SRC("sdk") },
       { claim: "Open source with tests in CI", status: ciOk ? "live" : "pending", evidence: ci ? `GitHub Actions on ${ci.head_sha.slice(0, 7)}: ${ci.conclusion || ci.status}` : "GitHub did not answer", link: ci?.html_url || `${GH}/actions`, source: GH },
       { claim: "Fee engine: 0.5% per payment, split 50% buyback & burn / 30% holders / 20% ops, 2-day timelock, fee capped at 1% in code", status: fees ? "live" : "tested", evidence: fees ? `fee engine ${d.fees}; fees ${st?.feesUsdg ?? 0} USDG, burned ${st?.burnedTokens ?? 0} tokens, paid to holders ${st?.rewardsPaidUsdg ?? 0} USDG` : "deploys after the token launch (it needs the token address)", link: fees ? `${EXP}/address/${d.fees}` : null, source: SRC("contracts/contracts/engine") },
       { claim: "Hourly on-chain receipts of every agent payment", status: d.receipts ? "live" : "tested", evidence: d.receipts ? `receipts ${d.receipts}, ${st?.receiptHours ?? 0} hours committed` : "deploys with the fee engine", link: d.receipts ? `${EXP}/address/${d.receipts}` : null, source: SRC("contracts/contracts/engine/VaulticeReceipts.sol") },
       { claim: "Token and burn log", status: tok?.live ? "live" : "at launch", evidence: tok?.live ? `CA ${tok.ca}; burned ${Number(tok.burned || 0).toLocaleString("en-US")} (${(tok.burnedPct || 0).toFixed(2)}%), every burn checked on chain` : "not launched; the CA is posted only on this site", link: tok?.live ? tok.explorer : null, source: SRC("web/owner/token.mjs") },
+      await (async () => {
+        const ids = ["factory", "implementation", "burner", "rewards", "receipts", "fees"].filter((k) => d[k]);
+        if (!ids.length) return { claim: "Contract source verified on Sourcify", status: "at launch", evidence: "each contract is submitted for verification automatically when it is deployed", source: SRC("web/engine.mjs") };
+        const res = await Promise.all(ids.map((k) => get(`https://sourcify.dev/server/v2/contract/4663/${d[k]}`).then((j) => [k, j.match || j.runtimeMatch || null]).catch(() => [k, null])));
+        const ok = res.filter((x) => x[1]); const all = ok.length === res.length;
+        return { claim: "Contract source verified on Sourcify", status: all ? "live" : "pending", evidence: res.map(([k, m]) => `${k}: ${m || "not yet"}`).join(", "), link: `https://repo.sourcify.dev/4663/${d.factory}`, source: SRC("contracts") };
+      })(),
       { claim: "Owner panel never holds the owner's key: every transaction is signed in the owner's own wallet", status: "live", evidence: "the server builds and checks transactions; its only key is the keeper (gas for burns, rewards and receipts)", source: SRC("web") },
     ];
     const v = { site: SITE, checkedAt: new Date().toISOString(), live: claims.filter((x) => x.status === "live").length, total: claims.length, claims,

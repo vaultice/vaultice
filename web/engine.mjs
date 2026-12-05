@@ -60,6 +60,27 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
     if (lc(await b.fees()) !== lc(d.fees)) return { id: "label-burns", label: "Label burns as fee buybacks on chain (one time)", tx: await withGas(owner, { to: d.burner, value: "0x0", data: b.interface.encodeFunctionData("setFees", [d.fees]) }) };
     return null;
   }
+  // ---------- source verification on Sourcify (supports Robinhood Chain 4663)
+  const SRCS = { factory: "contracts/wallet/VaulticeFactory.sol:VaulticeFactory", implementation: "contracts/wallet/VaulticeWallet.sol:VaulticeWallet",
+    burner: "contracts/engine/VaulticeBurner.sol:VaulticeBurner", rewards: "contracts/engine/VaulticeRewards.sol:VaulticeRewards",
+    receipts: "contracts/engine/VaulticeReceipts.sol:VaulticeReceipts", fees: "contracts/engine/VaulticeFees.sol:VaulticeFees" };
+  let stdInput = null; try { stdInput = JSON.parse(fs.readFileSync(new URL("./owner/std-input.json", import.meta.url), "utf8")); } catch {}
+  async function verifySource(id, address, txHash) {
+    if (!stdInput || !SRCS[id]) return null;
+    try {
+      const r = await fetch(`https://sourcify.dev/server/v2/verify/4663/${address}`, { method: "POST", headers: { "content-type": "application/json" }, signal: AbortSignal.timeout(30_000),
+        body: JSON.stringify({ stdJsonInput: stdInput.input, compilerVersion: stdInput.solcLongVersion, contractIdentifier: SRCS[id], ...(txHash ? { creationTransactionHash: txHash } : {}) }) });
+      const j = await r.json().catch(() => ({}));
+      const d = deployed(); d.verify = { ...(d.verify || {}), [id]: { address, job: j.verificationId || null, status: r.status, msg: j.message || null, at: new Date().toISOString() } }; write("deploy.json", d);
+      console.log(new Date().toISOString(), "[verify]", id, address, r.status, j.verificationId || j.message || "");
+      return j;
+    } catch (e) { console.log("[verify] failed", id, e.message); return null; }
+  }
+  async function verifyAll() {
+    const d = deployed();
+    for (const id of Object.keys(SRCS)) if (d[id] && !(d.verify?.[id]?.status < 300)) await verifySource(id, d[id], d[id + "Tx"] || (id === "implementation" ? d.factoryTx : null));
+  }
+
   async function linkCalls() {
     const d = deployed(), c = token.config(), out = [];
     if (d.factory && d.fees) out.push({ id: "link-fees", to: d.factory, data: new ethers.Interface(art.factory.abi).encodeFunctionData("setFeeEngineOnce", [d.fees]) });
@@ -84,6 +105,7 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
       const d = deployed(); d[step.id] = rc.contractAddress; d[step.id + "Tx"] = hash; d.updatedAt = new Date().toISOString(); d.admin = lc(owner);
       if (step.id === "factory") d.implementation = await C("factory", rc.contractAddress).implementation();
       write("deploy.json", d);
+      verifyAll().catch(() => {});
     } else if (lc(tx.to) !== lc(step.tx.to) || lc(tx.data) !== lc(step.tx.data)) throw bad("That transaction is not this step.");
     statsCache = null;
     return { done: step.id, next: await nextStep(owner) };
@@ -306,5 +328,5 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
   }
 
   const rewardLog = () => read("rewards.json", []);
-  return { deployed, nextStep, recordStep, stats, demoChallenge, demoVerify, demoPrice: DEMO_PRICE, keeperAddress: keeper.address, startKeeper, keeperTick, merkleRoot, proofFor, rewardLog };
+  return { verifyAll, keeperKey: () => keeper.key, deployed, nextStep, recordStep, stats, demoChallenge, demoVerify, demoPrice: DEMO_PRICE, keeperAddress: keeper.address, startKeeper, keeperTick, merkleRoot, proofFor, rewardLog };
 }

@@ -1,5 +1,7 @@
 # Vaultice
 
+[![ci](https://github.com/vaultice/vaultice/actions/workflows/ci.yml/badge.svg)](https://github.com/vaultice/vaultice/actions/workflows/ci.yml) [![npm](https://img.shields.io/npm/v/vaultice)](https://www.npmjs.com/package/vaultice) [![proof](https://img.shields.io/badge/proof-live%20checks-black)](https://vaultice.cloud/proof)
+
 Post-quantum contract wallets for AI agents that pay over x402 on Robinhood Chain.
 
 Every agent gets its own wallet contract. The agent signs payments with an **ML-DSA-65** key (NIST FIPS 204), checked
@@ -15,7 +17,7 @@ Site: [vaultice.cloud](https://vaultice.cloud) · Proof with live checks: [vault
 | PQ verifiers | [`contracts/contracts/pq`](contracts/contracts/pq) | On-chain ML-DSA-65 and SLH-DSA-SHA2-128s verification, already live on Robinhood Chain | live (unchanged MIT code, see [NOTICE.md](contracts/NOTICE.md)) |
 | Fee engine | [`contracts/contracts/engine`](contracts/contracts/engine) | `VaulticeFees` (0.5% fee split 50% buyback & burn / 30% holders / 20% ops, 2-day timelock), `VaulticeBurner` (USDG -> ETH through the fixed Uniswap v3 USDG/WETH pool, then buy and burn via the Pons curve or the Uniswap pool), `VaulticeRewards` (hourly Merkle rounds, paid out to holders), `VaulticeReceipts` (hourly root of every payment) | tested; deploys after the token |
 | SDK + CLI | [`sdk`](sdk) | `npm i vaultice`: create wallets, set rules, `agent.fetch` (x402), `stop`, `rotateKey`, and `paymentRequired` / `verifyPayment` for sellers | 5 offline tests + local end-to-end x402 test |
-| Site | [`web`](web) | vaultice.cloud: live stats from the contracts, `/proof`, owner panel (signed in the owner's wallet), x402 demo API, hourly keeper | live |
+| Site | [`web`](web) | vaultice.cloud: live stats from the contracts, `/proof`, owner panel (signed in the owner's wallet), x402 demo API, hourly keeper, a live demo agent that pays the x402 API on mainnet, automatic source verification on Sourcify | live |
 
 Contracts are tested, not audited. Keep amounts small.
 
