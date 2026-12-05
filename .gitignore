@@ -1,0 +1,10 @@
+node_modules/
+contracts/artifacts/
+contracts/cache/
+web/.data/
+web/.data-test/
+web/test-*.mjs
+*.log
+.env
+.env.*
+vaultice-agent.json

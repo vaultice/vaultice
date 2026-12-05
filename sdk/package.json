@@ -1,0 +1,19 @@
+{
+  "name": "vaultice",
+  "version": "0.1.0",
+  "description": "Post-quantum (ML-DSA-65) contract wallets for AI agents that pay over x402 on Robinhood Chain: limits, STOP, key rotation, guardian recovery.",
+  "main": "src/index.js",
+  "bin": { "vaultice": "bin/vaultice.js" },
+  "files": ["src", "abi", "bin", "README.md", "LICENSE"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=18" },
+  "keywords": ["post-quantum", "ml-dsa", "fips-204", "x402", "ai-agents", "wallet", "robinhood-chain", "slh-dsa"],
+  "homepage": "https://vaultice.cloud",
+  "repository": { "type": "git", "url": "git+https://github.com/vaultice/vaultice.git" },
+  "license": "MIT",
+  "dependencies": {
+    "@noble/hashes": "^2.0.0",
+    "@noble/post-quantum": "0.7.1",
+    "ethers": "6.13.4"
+  }
+}
