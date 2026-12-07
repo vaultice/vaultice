@@ -9,6 +9,7 @@
 //                                    Every transaction is signed in the owner's own wallet; the server only builds and checks.
 import http from "node:http";
 import crypto from "node:crypto";
+import zlib from "node:zlib";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -149,7 +150,29 @@ async function demo(req, res, url) {
 
 const sendFile = (res, f, extra = {}) => fs.readFile(f, (e, d) => { if (e) { res.writeHead(404, HEADERS); return res.end("Not found"); } res.writeHead(200, { ...HEADERS, "content-type": TYPES[path.extname(f)] || "text/plain", "cache-control": "no-cache", ...extra }); res.end(d); });
 
+// gzip text responses (html, js, css, json, txt, svg) over 1 KB when the client accepts it; one compressed copy per body is cached.
+const GZ = /^(text\/|application\/json|image\/svg)/, gzCache = new Map();
+function gzipAware(req, res) {
+  if (!/\bgzip\b/.test(String(req.headers["accept-encoding"] || ""))) return;
+  const wh = res.writeHead.bind(res), end = res.end.bind(res); let code = null, hdr = {};
+  res.writeHead = (c, h = {}) => { code = c; hdr = h; return res; };
+  res.end = (body, ...rest) => {
+    if (code === null) return end(body, ...rest);
+    let b = body == null ? null : Buffer.isBuffer(body) ? body : Buffer.from(String(body));
+    if (b && b.length > 1024 && GZ.test(String(hdr["content-type"] || "")) && !hdr["content-encoding"] && req.method !== "HEAD") {
+      const key = crypto.createHash("sha1").update(b).digest("base64");
+      let z = gzCache.get(key); if (!z) { z = zlib.gzipSync(b, { level: 7 }); if (gzCache.size > 64) gzCache.clear(); gzCache.set(key, z); }
+      b = z; hdr = { ...hdr, "content-encoding": "gzip", vary: "Accept-Encoding" };
+    }
+    wh(code, hdr); return end(b);
+  };
+}
+const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${["/", "/proof", "/download/", "/v1/demo", "/llms.txt"].map((p) => `<url><loc>https://vaultice.cloud${p}</loc></url>`).join("")}</urlset>
+`;
+
 http.createServer(async (req, res) => {
+  gzipAware(req, res);
   const url = new URL(req.url, "http://x");
   const ip = (req.headers["x-forwarded-for"] || req.socket.remoteAddress || "").toString().split(",")[0].trim();
   try {
@@ -160,7 +183,8 @@ http.createServer(async (req, res) => {
     if (req.method === "GET" && url.pathname === "/llms.txt") { res.writeHead(200, { ...HEADERS, "content-type": TYPES[".txt"] }); return res.end(proof.llms()); }
     if (url.pathname === "/download") { res.writeHead(301, { ...HEADERS, location: "/download/" }); return res.end(); }
     if (url.pathname === "/favicon.ico") return sendFile(res, path.join(PUB, "favicon.png"), { "content-type": "image/png", "cache-control": "public, max-age=86400" });
-    if (url.pathname === "/robots.txt") { res.writeHead(200, { ...HEADERS, "content-type": "text/plain" }); return res.end("User-agent: *\nDisallow: /owner-\nDisallow: /api/\n"); }
+    if (url.pathname === "/robots.txt") { res.writeHead(200, { ...HEADERS, "content-type": "text/plain" }); return res.end("User-agent: *\nDisallow: /owner-\nDisallow: /api/\nSitemap: https://vaultice.cloud/sitemap.xml\n"); }
+    if (url.pathname === "/sitemap.xml") { res.writeHead(200, { ...HEADERS, "content-type": "application/xml" }); return res.end(SITEMAP); }
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/v1/")) {
       if (limited(ip)) return json(res, 429, { error: "Too many requests. Try again in a minute." });
       if (url.pathname.startsWith("/v1/")) return await demo(req, res, url);
@@ -176,7 +200,7 @@ http.createServer(async (req, res) => {
     if (err || !st.isFile()) { res.writeHead(404, { ...HEADERS, "content-type": "text/plain" }); return res.end("Not found"); }
     const ext = path.extname(file).toLowerCase();
     res.writeHead(200, { ...HEADERS, "content-type": TYPES[ext] || "application/octet-stream", "cache-control": [".html", ".css", ".js"].includes(ext) ? "no-cache" : "public, max-age=86400" });
-    fs.createReadStream(file).pipe(res);
+    fs.readFile(file, (e2, d) => { if (e2) { res.writeHead(500, HEADERS); return res.end(); } res.end(d); });
   });
 }).listen(PORT, process.env.HOST || "0.0.0.0", () => console.log(`Vaultice on http://${process.env.HOST || "localhost"}:${PORT} · keeper ${engine.keeperAddress}`));
 

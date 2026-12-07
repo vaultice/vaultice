@@ -1,21 +1,29 @@
-// /proof and /proof.json: every Vaultice claim with live evidence, computed on request (cached 2 minutes).
+// /proof and /proof.json: every Vaultice claim with live evidence. Checks run in the background every minute;
+// visitors always get the latest finished result at once (never wait on GitHub, npm, the chain or Sourcify).
 // LIVE only when the evidence answers right now; TESTED = passes tests in CI but not deployed yet.
 import { VERIFIERS } from "./engine.mjs";
 const GH = "https://github.com/vaultice/vaultice", EXP = "https://robinhoodchain.blockscout.com", SITE = "https://vaultice.cloud";
 const SRC = (p) => `${GH}/tree/main/${p}`;
 async function get(url) { const r = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { "user-agent": "vaultice-proof", accept: "application/json" } }); if (!r.ok) throw new Error(String(r.status)); return r.json(); }
 
+const within = (p, ms, dflt = null) => Promise.race([Promise.resolve(p).catch(() => dflt), new Promise((r) => setTimeout(() => r(dflt), ms).unref?.())]);
+
 export function createProof({ token, engine, rpc, agent }) {
-  let cache = null;
-  const code = async (a) => { try { return (await rpc("eth_getCode", [a, "latest"])).length > 2; } catch { return null; } };
+  let cache = null, inflight = null;
+  const code = async (a) => { try { return (await within(rpc("eth_getCode", [a, "latest"]), 8000, "0x")).length > 2; } catch { return null; } };
   async function build() {
-    if (cache && Date.now() - cache.at < 60_000) return cache.v;
+    if (cache) { if (Date.now() - cache.at >= 60_000 && !inflight) inflight = compute().catch(() => null).finally(() => { inflight = null; }); return cache.v; }
+    return (inflight ||= compute().finally(() => { inflight = null; }));
+  }
+  setTimeout(() => build().catch(() => {}), 3000).unref?.();
+  setInterval(() => build().catch(() => {}), 60_000).unref?.();
+  async function compute() {
     const d = engine.deployed(), c = token.config();
     const [npm, ci, mldsa, slhdsa, fac, fees, st, tok] = await Promise.all([
       get("https://registry.npmjs.org/vaultice").then((j) => j["dist-tags"]?.latest).catch(() => null),
       get("https://api.github.com/repos/vaultice/vaultice/actions/runs?per_page=1&branch=main").then((j) => j.workflow_runs?.[0]).catch(() => null),
       code(VERIFIERS.mldsa), code(VERIFIERS.slhdsa), d.factory ? code(d.factory) : null, d.fees ? code(d.fees) : null,
-      engine.stats().catch(() => null), c.ca ? token.publicView().catch(() => null) : null,
+      within(engine.stats(), 10_000), c.ca ? within(token.publicView(), 10_000) : null,
     ]);
     const ciOk = ci?.conclusion === "success";
     const claims = [
