@@ -9,7 +9,7 @@ on chain. The contract enforces the owner's rules on every payment, whatever the
 **per-payment cap**, an **allowlist**, and a one-call **STOP**. The agent key can be **rotated** without changing the
 address, and the owner can recover with **2-of-3 guardians** or a cold **SLH-DSA** key (FIPS 205), with a veto delay.
 
-Site: [vaultice.cloud](https://vaultice.cloud) · Proof with live checks: [vaultice.cloud/proof](https://vaultice.cloud/proof) · npm: [`vaultice`](https://www.npmjs.com/package/vaultice)
+Site: [vaultice.cloud](https://vaultice.cloud) · Proof with live checks: [vaultice.cloud/proof](https://vaultice.cloud/proof) · npm: [`vaultice`](https://www.npmjs.com/package/vaultice) · Desktop app: [vaultice.cloud/download](https://vaultice.cloud/download/)
 
 | Part | Folder | What it is | State |
 |---|---|---|---|
@@ -18,6 +18,7 @@ Site: [vaultice.cloud](https://vaultice.cloud) · Proof with live checks: [vault
 | Fee engine | [`contracts/contracts/engine`](contracts/contracts/engine) | `VaulticeFees` (0.5% fee split 50% buyback & burn / 30% holders / 20% ops, 2-day timelock), `VaulticeBurner` (USDG -> ETH through the fixed Uniswap v3 USDG/WETH pool, then buy and burn via the Pons curve or the Uniswap pool), `VaulticeRewards` (hourly Merkle rounds, paid out to holders), `VaulticeReceipts` (hourly root of every payment) | tested; deploys after the token |
 | SDK + CLI | [`sdk`](sdk) | `npm i vaultice`: create wallets, set rules, `agent.fetch` (x402), `stop`, `rotateKey`, and `paymentRequired` / `verifyPayment` for sellers | 5 offline tests + local end-to-end x402 test |
 | Site | [`web`](web) | vaultice.cloud: live stats from the contracts, `/proof`, owner panel (signed in the owner's wallet), x402 demo API, hourly keeper, a live demo agent that pays the x402 API on mainnet, automatic source verification on Sourcify | live |
+| Desktop app | [`desktop`](desktop) | Windows / macOS / Linux: create agent wallets (keys made and encrypted locally), limits, whitelist, fund, STOP; owner actions signed in the user's browser wallet through a 127.0.0.1 bridge | release [`desktop-v0.1.0`](https://github.com/vaultice/vaultice/releases/tag/desktop-v0.1.0), built by CI; not code-signed yet |
 
 Contracts are tested, not audited. Keep amounts small.
 
@@ -54,6 +55,7 @@ await agent.stop();                                                // freeze all
 ```
 cd contracts && npm ci && npx hardhat test   # wallet, factory, fee engine, burner, rewards, receipts
 cd sdk && npm install && npm test            # SDK, offline
+cd desktop && npm install && npm test        # desktop core, against npx hardhat node --port 8645
 ```
 
 ## Third-party code
