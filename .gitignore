@@ -9,3 +9,4 @@ web/test-*.mjs
 .env.*
 vaultice-agent.json
 konten-x/
+web/BUILD.json

@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { ethers } from "ethers";
 import { createToken } from "./owner/token.mjs";
 import { createEngine, USDG, VERIFIERS } from "./engine.mjs";
-import { createProof } from "./proof.mjs";
+import { createProof, BUILD } from "./proof.mjs";
 import { createAgent } from "./agent.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -105,7 +105,7 @@ async function api(req, res, url) {
   if (k === "GET /api/desktop") return json(res, 200, await desktopRelease());
   if (k === "GET /api/token" || k === "GET /api/burns") return json(res, 200, await token.publicView().catch(() => ({ live: false })));
   if (k === "GET /api/stats") return json(res, 200, { ...(await engine.stats().catch(() => ({ deployed: null }))), token: await token.publicView().catch(() => ({ live: false })), rewards: engine.rewardLog().slice(0, 10), demoAgent: agent.status() });
-  if (k === "GET /api/health") return json(res, 200, { ok: true });
+  if (k === "GET /api/health") return json(res, 200, { ok: true, commit: BUILD?.commit || null, builtAt: BUILD?.at || null, source: "https://github.com/vaultice/vaultice" });
   // the site's "Try the x402 demo" button: sends the real request to /v1/demo/forecast and returns what it answered
   if (k === "GET /api/demo-probe") {
     const r = await fetch(`http://127.0.0.1:${PORT}/v1/demo/forecast`, { signal: AbortSignal.timeout(10000), headers: { "x-forwarded-for": "probe" } });
@@ -171,6 +171,43 @@ const SITEMAP = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${["/", "/proof", "/download/", "/v1/demo", "/llms.txt"].map((p) => `<url><loc>https://vaultice.cloud${p}</loc></url>`).join("")}</urlset>
 `;
 
+
+// Home page rendered on the server with the same live numbers live.js fills in, so readers without JavaScript
+// (crawlers, audit bots) see real on-chain values instead of dashes. Cached 30s; falls back to the static file.
+const HOME = path.join(PUB, "index.html");
+let homeCache = { at: 0, html: null }, homeBusy = null;
+const escH = (x) => String(x).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const nf = (n, d = 2) => Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: d });
+const reEsc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, (c) => "\\" + c);
+async function renderHome() {
+  let h = fs.readFileSync(HOME, "utf8");
+  const to = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r(null), 8000))]);
+  const [st, tok] = await Promise.all([to(engine.stats().catch(() => null)), to(token.publicView().catch(() => null))]);
+  const setText = (attr, val) => { h = h.replace(new RegExp("(<[^>]*" + reEsc(attr) + "(?=[\\s>])[^>]*>)[^<]*", "g"), (_, open) => open + escH(val)); };
+  if (tok?.live && tok.ca) setText("data-ca-text", "CA: " + tok.ca);
+  const d = st?.deployed;
+  const live = (row) => { h = h.replace(new RegExp('(<tr data-proof="' + row + '">(?:(?!<\\/tr>)[\\s\\S])*?<span class="badge" data-proof-status) style="[^"]*">[^<]*'), (_, a) => a + ' style="color:#7FD9A4;border-color:#7FD9A4">Live'); };
+  if (tok?.live) live("token");
+  if (d?.factory) ["wallet", "rules", "recovery"].forEach(live);
+  if (d?.fees) live("engine");
+  const put = (k, v) => { setText('data-live="' + k + '"', v); setText('data-live-hint="' + k + '"', "on chain · live"); };
+  if (d?.factory) {
+    put("wallets", nf(st.wallets, 0)); put("payments", nf(st.payments, 0)); put("volume", nf(st.volumeUsdg, 3));
+    h = h.replace(/(<tr data-proof="wallet"><td>[^<]*<\/td><td>)[^<]*/, (_, a) => a + "Factory <a style=\"color:inherit;text-decoration:underline\" href=\"https://robinhoodchain.blockscout.com/address/" + d.factory + "\">" + d.factory.slice(0, 6) + "…" + d.factory.slice(-4) + "</a> · " + nf(st.wallets, 0) + " wallets · " + nf(st.payments, 0) + " payments");
+    setText('data-stat="note"', "Agent wallets are live (" + nf(st.wallets, 0) + " wallets, " + nf(st.payments, 0) + " payments). The fee engine deploys after the token launch; counters fill in then.");
+  }
+  if (d?.fees) { put("fees", nf(st.feesUsdg, 4)); setText('data-stat="note"', "Read from the contracts: " + nf(st.payments, 0) + " agent payments, " + nf(st.feesUsdg, 4) + " USDG in fees, " + nf(st.burns, 0) + " burns, " + nf(st.rewardRounds, 0) + " holder rounds. Every number links to the chain on /proof."); }
+  if (d?.burner) { put("burned", nf(st.burnedTokens, 0)); setText('data-stat="burned"', nf(st.burnedTokens, 0)); }
+  if (d?.rewards) { put("rewards", nf(st.rewardsPaidUsdg, 2)); setText('data-stat="rewards"', nf(st.rewardsPaidUsdg, 2) + " USDG"); }
+  if (st) setText("data-live-when", "read from Robinhood Chain at " + new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC" + (d?.factory ? "" : " · contracts not deployed yet"));
+  return { h, ok: !!st };
+}
+async function homeHtml() {
+  if (homeCache.html && Date.now() - homeCache.at < 30_000) return homeCache.html;
+  if (!homeBusy) homeBusy = renderHome().then(({ h, ok }) => { homeCache = { at: ok ? Date.now() : Date.now() - 25_000, html: h }; return h; }).catch((e) => { console.error("home render", e.message); return null; }).finally(() => { homeBusy = null; });
+  return (await homeBusy) || homeCache.html || fs.readFileSync(HOME, "utf8");
+}
+
 http.createServer(async (req, res) => {
   gzipAware(req, res);
   const url = new URL(req.url, "http://x");
@@ -196,6 +233,7 @@ http.createServer(async (req, res) => {
   if (p.endsWith("/")) p += "index.html";
   const file = path.join(PUB, path.normalize(p).replace(/^(\.\.[/\\])+/, ""));
   if (!file.startsWith(PUB)) { res.writeHead(403, HEADERS); return res.end("Forbidden"); }
+  if (file === HOME && req.method === "GET") { const html = await homeHtml(); res.writeHead(200, { ...HEADERS, "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }); return res.end(html); }
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { ...HEADERS, "content-type": "text/plain" }); return res.end("Not found"); }
     const ext = path.extname(file).toLowerCase();
