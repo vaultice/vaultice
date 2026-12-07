@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaultice — Post-quantum wallets for AI agents</title>
+<meta name="description" content="Post-quantum contract wallets for AI agents that pay over x402 on Robinhood Chain.">
+<meta name="theme-color" content="#030304">
+<link rel="canonical" href="https://vaultice.cloud/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vaultice">
+<meta property="og:title" content="Vaultice: post-quantum wallets for AI agents">
+<meta property="og:description" content="Let your agents pay. Never let them drain you. ML-DSA-65 contract wallets with hard limits and a STOP button, paying over x402 on Robinhood Chain.">
+<meta property="og:url" content="https://vaultice.cloud/">
+<meta property="og:image" content="https://vaultice.cloud/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vaultice: post-quantum wallets for AI agents">
+<meta name="twitter:description" content="ML-DSA-65 contract wallets with hard limits and a STOP button, paying over x402 on Robinhood Chain.">
+<meta name="twitter:image" content="https://vaultice.cloud/og.jpg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="/assets/img/LOGO_FILE">
+<link rel="stylesheet" href="/assets/site.css?v=BUILD">
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="/assets/img/LOGO_FILE" alt="">Vaultice</a>
+    <div class="nav-links">
+      <a href="#how">How it works</a><a href="#simulator">Simulator</a><a href="#x402">x402</a><a href="#desktop">Desktop</a><a href="#engine">Engine</a><a href="#sdk">SDK</a><a href="#proof">Proof</a>
+    </div>
+    <div class="nav-right">
+      <a class="icon-btn" href="https://x.com/vaulticecloud" target="_blank" rel="noopener" aria-label="Vaultice on X" title="Vaultice on X"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
+      <a class="icon-btn" href="https://github.com/vaultice/vaultice" target="_blank" rel="noopener" aria-label="GitHub" title="GitHub"><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.58.23 2.75.11 3.04.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg></a>
+      <span class="ca-pill" data-ca-text>CA: Not launched</span>
+      <a class="btn btn-chrome" href="/download/" style="height:38px;padding:0 16px;font-size:14px;border-radius:11px">Download</a>
+    </div>
+    <button class="menu-btn" id="menuBtn" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</nav>
+<div class="mobile-menu" id="mobileMenu">
+  <a href="#how">How it works</a><a href="#simulator">Simulator</a><a href="#x402">x402</a><a href="#desktop">Desktop app</a><a href="#engine">Engine</a><a href="#sdk">SDK</a><a href="#proof">Proof</a><a href="/download/">Download the desktop app</a><a href="https://x.com/vaulticecloud" target="_blank" rel="noopener">X · @vaulticecloud</a><a href="https://github.com/vaultice/vaultice" target="_blank" rel="noopener">GitHub</a>
+  <span class="ca-pill" data-ca-text>CA: Not launched</span>
+</div>
+
+<!-- ============ HERO -->
+<header class="hero" id="top">
+  <div class="hero-bg" data-img-src="hero.jpg"></div>
+  <div class="hero-grid"></div>
+  <div class="wrap hero-inner">
+    <div class="logo-stage" id="logoStage">
+      <div class="logo-glow"></div>
+      <div class="logo-tilt" id="logoTilt"><img class="fallback" id="logoImg" src="/assets/img/LOGO_FILE" alt="Vaultice"></div>
+      <div class="logo-floor"></div>
+    </div>
+    <div class="kicker" style="justify-content:center">Post-quantum wallets for AI agents · x402 on Robinhood Chain</div>
+    <h1><span class="chrome-text">Let your agents pay.</span><br><span class="chrome-text">Never let them drain you.</span></h1>
+    <p class="lead">Vaultice gives every AI agent its own contract wallet, signed with ML-DSA-65, fenced by on-chain spending rules, and stoppable in one call.</p>
+    <div class="hero-ctas">
+      <a class="btn btn-chrome" href="#simulator">Try the STOP simulator</a>
+      <a class="btn btn-ghost" href="/download/">Download the desktop app</a>
+    </div>
+    <div class="hero-chips">
+      <div class="glass"><b>ML-DSA-65</b><span>Lattice signatures, NIST FIPS 204</span></div>
+      <div class="glass"><b>HTTP 402</b><span>Pays per request over x402</span></div>
+      <div class="glass"><b>Non-custodial</b><span>Rules live in the contract, not with us</span></div>
+    </div>
+  </div>
+  <div class="scroll-cue" aria-hidden="true"></div>
+</header>
+
+<!-- ============ PROBLEM -->
+<section class="problem">
+  <div class="wrap">
+    <div class="kicker rv" style="justify-content:center">The problem</div>
+    <h2 class="rv">An agent with a hot key can spend <em>everything</em> in the wallet. <span class="chrome-text">One bad prompt is enough.</span></h2>
+    <div class="problem-row">
+      <div class="glass rv"><div class="n">1 key</div><p>Most agents pay from a plain wallet. Whoever holds the key, or tricks the agent, holds all the money.</p></div>
+      <div class="glass rv" style="transition-delay:.08s"><div class="n">0 limits</div><p>No daily cap, no per-payment cap, no list of who may be paid. A loop or an injected prompt drains it in minutes.</p></div>
+      <div class="glass rv" style="transition-delay:.16s"><div class="n">No STOP</div><p>Once it starts, nothing freezes it. Vaultice moves the rules into the contract and puts a STOP button on top.</p></div>
+    </div>
+  </div>
+</section>
+<div class="divider"></div>
+
+<!-- ============ HOW IT WORKS -->
+<section class="sec" id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="kicker rv">How it works</div><h2 class="rv">One contract wallet per agent. Two post-quantum keys.</h2></div>
+      <p class="lead rv">Each agent gets its own smart-contract wallet on Robinhood Chain. The agent signs with a hot ML-DSA-65 key; the owner holds a cold SLH-DSA key for recovery. Neither key can break the spending rules written into the contract.</p>
+    </div>
+    <div class="how-grid">
+      <article class="glass photo-card rv">
+        <div class="ph" data-img-src="how-agent.jpg"></div>
+        <span class="tag">01 · Agent</span>
+        <h3>The agent signs. It cannot overspend.</h3>
+        <p>A hot ML-DSA-65 key (NIST FIPS 204) signs every payment. Post-quantum, so the key stays safe even against future quantum attacks.</p>
+        <div class="spec"><span>ML-DSA-65</span><span>hot key</span><span>key rotation</span></div>
+      </article>
+      <article class="glass photo-card rv" style="transition-delay:.08s">
+        <div class="ph" data-img-src="how-wallet.jpg"></div>
+        <span class="tag">02 · Contract</span>
+        <h3>The contract holds the money and the rules.</h3>
+        <p>Daily limit, per-payment cap, whitelist and STOP are enforced on chain, on every single payment.</p>
+        <div class="spec"><span>daily limit</span><span>per-payment cap</span><span>whitelist</span><span>STOP</span><span>hourly receipts</span></div>
+      </article>
+      <article class="glass photo-card rv" style="transition-delay:.16s">
+        <div class="ph" data-img-src="how-owner.jpg"></div>
+        <span class="tag">03 · Owner</span>
+        <h3>You keep the cold key and the guardians.</h3>
+        <p>A cold SLH-DSA key (FIPS 205) comes out only for recovery. Guardians approve 2 of 3 to rotate a lost key.</p>
+        <div class="spec"><span>SLH-DSA</span><span>cold key</span><span>2-of-3 guardians</span></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SIMULATOR -->
+<section class="sec" id="simulator" style="padding-top:40px">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="kicker rv">Limit &amp; STOP simulator</div><h2 class="rv">Try to make the agent overspend.</h2></div>
+      <p class="lead rv">Runs in your browser with test USDG; no chain, no wallet. Autopilot plays a sample agent. Press a payment, then hit STOP and try again.</p>
+    </div>
+    <div class="glass console rv">
+      <div class="console-top"><div class="lights"><i></i><i></i><i></i></div><span class="t">agent-01 · agent wallet contract · simulation</span><button class="auto" id="autoBtn"><i></i><span>Autopilot on</span></button></div>
+      <div class="console-body">
+        <div class="sim-left">
+          <div class="sim-state" id="simState"><div><div class="s"><i></i><span id="simStateText">ACTIVE</span></div><div style="font-size:12.5px;color:var(--tx3);margin-top:4px" id="simStateSub">Paying within limits</div></div><button class="stop-btn" id="stopBtn">STOP</button></div>
+          <div class="sim-rules"><div><span>Daily limit</span><b>50 USDG</b></div><div><span>Per-payment cap</span><b>5 USDG</b></div></div>
+          <div class="sim-meter"><div class="row"><span>Spent today</span><b id="spentText">0.00 / 50</b></div><div class="bar" id="spentBar"><i></i></div></div>
+          <div class="pay-label">Have the agent pay</div>
+          <div class="pays">
+            <button class="pay" data-amt="0.40" data-to="api.data" data-ok="1"><b>0.40 USDG</b><span>api.data · whitelisted</span></button>
+            <button class="pay" data-amt="4.00" data-to="api.compute" data-ok="1"><b>4.00 USDG</b><span>api.compute · whitelisted</span></button>
+            <button class="pay" data-amt="12.00" data-to="api.compute" data-ok="1"><b>12.00 USDG</b><span>api.compute · whitelisted</span></button>
+            <button class="pay" data-amt="1.00" data-to="0x9f…e2" data-ok="0"><b>1.00 USDG</b><span>0x9f…e2 · unknown</span></button>
+          </div>
+          <button class="newday" id="newDay">Start a new day</button>
+        </div>
+        <div class="sim-log"><h4>Contract decisions, newest first</h4><div id="simLog"><div class="log-empty">No payments yet. Press a payment button, then hit STOP and try again.</div></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ x402 -->
+<section class="sec" id="x402">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="kicker rv">x402 flow</div><h2 class="rv">The API says 402. The wallet checks the rules, signs, and pays.</h2></div>
+      <p class="lead rv">x402 turns HTTP 402 Payment Required into a real payment step. A Vaultice wallet answers it on Robinhood Chain, inside the limits you set.</p>
+    </div>
+    <div class="flow">
+      <div class="step rv"><div class="num">1</div><h3>Agent requests a resource</h3><p>A normal HTTP call to a paid API or tool.</p></div>
+      <div class="step rv" style="transition-delay:.06s"><div class="num">402</div><h3>Server answers 402</h3><p>The response carries price, token, network and payee.</p></div>
+      <div class="step rv" style="transition-delay:.12s"><div class="num">3</div><h3>Wallet checks policy</h3><p>Cap, daily limit, whitelist and STOP, enforced by the contract.</p></div>
+      <div class="step rv" style="transition-delay:.18s"><div class="num">4</div><h3>Signs with ML-DSA-65</h3><p>The wallet contract verifies the post-quantum signature.</p></div>
+      <div class="step rv" style="transition-delay:.24s"><div class="num">200</div><h3>Pays, retries, gets the data</h3><p>Settled on Robinhood Chain; logged for the hourly receipt.</p></div>
+    </div>
+    <div class="x402-bottom">
+      <div class="glass term rv">
+        <div class="console-top"><div class="lights"><i></i><i></i><i></i></div><span class="t">agent-01 · sample session</span></div>
+<pre id="termOut"><span class="c-d">$</span> <span class="c-w">GET</span> https://api.compute/v1/run
+<span class="c-y">← 402 Payment Required</span>  price 0.40 USDG · network robinhood · payTo 0x3c8E…B813
+<span class="c-d">  policy</span>  cap 5.00 ✓  daily 31.60 / 50 ✓  whitelist ✓  STOP off ✓
+<span class="c-d">  sign</span>    ML-DSA-65 · 3,309-byte signature
+<span class="c-d">  pay</span>     0.40 USDG → 0x3c8E…B813 · fee 0.002
+<span class="c-g">← 200 OK</span>  data returned · receipt queued for this hour</pre>
+      </div>
+      <div class="facts">
+        <div class="glass rv"><h3>On-chain receipts, every hour</h3><p>Payments settle as they happen. Once an hour the wallet commits one receipt for that hour, so any payment can later be proven against it, without a spreadsheet or a support ticket.</p></div>
+        <div class="glass rv" style="transition-delay:.08s"><h3>Non-custodial by design</h3><p>Funds sit in your agent's contract. Vaultice cannot move, freeze or recover funds on its own: only the keys and guardians you set can.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DESKTOP -->
+<section class="sec" id="desktop" style="overflow:hidden">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="kicker rv">Vaultice Desktop</div><h2 class="rv">Your agents' wallets, on your desktop.</h2></div>
+      <p class="lead rv">Create agent wallets, set daily limits and per-payment caps, keep a whitelist and press STOP in one click. Agent keys are made and encrypted on your computer; your owner key stays in your own browser wallet.</p>
+    </div>
+    <div class="device rv">
+      <div class="laptop"><div class="screen"><div class="glassy"><img src="/assets/img/app-wallet.jpg" alt="Vaultice Desktop: an agent wallet with its balance, daily limit, per-payment cap, whitelist and STOP button" loading="lazy" width="2560" height="1600"></div></div><div class="base"></div></div>
+      <div class="device-shadow"></div>
+      <div class="device-cap">Vaultice Desktop 0.1.0 · sample wallet shown</div>
+    </div>
+    <div class="dl-row">
+      <a class="btn btn-chrome" href="/download/#win">Download for Windows</a>
+      <a class="btn btn-ghost" href="/download/#mac">macOS</a>
+      <a class="btn btn-ghost" href="/download/#linux">Linux</a>
+    </div>
+    <div class="dl-note">Free and open source · SHA-256 checksums on the <a href="/download/">download page</a></div>
+  </div>
+</section>
+
+<!-- ============ ENGINE -->
+<section class="sec" id="engine">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="kicker rv">Token engine</div><h2 class="rv">A 0.5% fee on agent payments, split by contract every hour.</h2></div>
+      <p class="lead rv">The split is written into the fee contract. Any change to it sits behind a 2-day timelock, visible on chain before it can take effect.</p>
+    </div>
+    <div class="engine-grid">
+      <div class="glass ring-card rv">
+        <div class="ph" data-img-src="engine.jpg"></div>
+        <svg class="ring" viewBox="0 0 240 240" aria-hidden="true">
+          <defs><linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#9a9aa1"/></linearGradient><linearGradient id="gB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a7a82"/><stop offset="1" stop-color="#3a3a40"/></linearGradient></defs>
+          <circle cx="120" cy="120" r="92" fill="none" stroke="#141417" stroke-width="22"/>
+          <circle cx="120" cy="120" r="92" fill="none" stroke="url(#gA)" stroke-width="22" stroke-dasharray="289 578" transform="rotate(-90 120 120)"/>
+          <circle cx="120" cy="120" r="92" fill="none" stroke="#c9c9ce" stroke-opacity=".55" stroke-width="22" stroke-dasharray="173.4 578" stroke-dashoffset="-292" transform="rotate(-90 120 120)"/>
+          <circle cx="120" cy="120" r="92" fill="none" stroke="url(#gB)" stroke-width="22" stroke-dasharray="109.6 578" stroke-dashoffset="-468.4" transform="rotate(-90 120 120)"/>
+          <text x="120" y="114" text-anchor="middle" fill="#ececef" font-family="Inter" font-weight="600" font-size="34" letter-spacing="-1">0.5%</text>
+          <text x="120" y="140" text-anchor="middle" fill="#8e8e94" font-family="JetBrains Mono" font-size="11">per agent payment</text>
+        </svg>
+        <div class="split-list">
+          <div><b>50%</b><div><h3>Buyback &amp; burn</h3><p>Buys the token on the market and burns it, every hour.</p></div></div>
+          <div><b style="color:#c9c9ce">30%</b><div><h3>Holder rewards</h3><p>Paid hourly, weighted by how long each wallet held.</p></div></div>
+          <div><b style="color:#8e8e94">20%</b><div><h3>Operations</h3><p>Audits, infrastructure, development. Timelocked.</p></div></div>
+        </div>
+      </div>
+      <div class="glass example rv" style="transition-delay:.08s">
+        <h4>Worked example · illustrative, not live data</h4>
+        <div class="ex-row"><span>Agent pays</span><b>100.00 USDG</b></div>
+        <div class="ex-row"><span>Fee 0.5%</span><b>0.50</b></div>
+        <div class="ex-row sub"><span>→ buyback &amp; burn</span><b>0.25</b></div>
+        <div class="ex-row sub"><span>→ holder rewards</span><b>0.15</b></div>
+        <div class="ex-row sub" style="border-bottom:0"><span>→ operations</span><b>0.10</b></div>
+        <div class="counters">
+          <h4>Engine counters</h4>
+          <div class="c"><div><span>Burned</span><b data-stat="burned">—</b></div><div><span>Paid to holders</span><b data-stat="rewards">—</b></div></div>
+          <p data-stat="note">Not launched. Counters read straight from the contract after launch; none are shown before then.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SDK -->
+<section class="sec" id="sdk">
+  <div class="wrap sdk-grid">
+    <div>
+      <div class="kicker rv">SDK</div>
+      <h2 class="rv" style="margin-top:18px">Wallet, rules and x402 in a dozen lines.</h2>
+      <p class="lead rv" style="margin-top:20px">Create the agent's wallet with its limits, then use fetch as usual. When a server answers 402, the SDK checks policy, signs with ML-DSA-65 and retries with payment attached.</p>
+      <ul class="sdk-points rv">
+        <li><span><code>agent.fetch</code> · x402-aware fetch</span></li>
+        <li><span><code>agent.stop</code> · freezes spending in one transaction</span></li>
+        <li><span><code>agent.rotateKey</code> · new key, same wallet address</span></li>
+      </ul>
+      <button class="npm rv" id="npmCopy" title="Copy">npm i vaultice <span style="color:var(--tx4)">⧉</span></button>
+      <div class="rv" style="margin-top:14px;font-size:14px;color:var(--tx3)">CLI: <span class="mono">npx vaultice help</span> · <a href="https://www.npmjs.com/package/vaultice" target="_blank" rel="noopener">npm</a> · <a href="https://github.com/vaultice/vaultice" target="_blank" rel="noopener">source on GitHub</a></div>
+    </div>
+    <div class="glass code rv">
+      <div class="code-top"><div class="lights"><i></i><i></i><i></i></div>agent.js<button id="codeCopy">Copy</button></div>
+<pre id="codeBlock"><span class="l"><span class="k">const</span> { Vaultice, generateAgentKey } = <span class="f">require</span>(<span class="s">"vaultice"</span>);</span><span class="l"> </span><span class="l"><span class="cm">// signer: the owner wallet · factory: on /proof</span></span><span class="l"><span class="k">const</span> vault = <span class="k">await</span> Vaultice.<span class="f">connect</span>({ signer, factory });</span><span class="l"><span class="k">const</span> agentKey = <span class="f">generateAgentKey</span>(); <span class="cm">// ML-DSA-65</span></span><span class="l"> </span><span class="l"><span class="k">const</span> agent = <span class="k">await</span> vault.<span class="f">createAgentWallet</span>({</span><span class="l">  agentKey,</span><span class="l">  token: <span class="s">"USDG"</span>,</span><span class="l">  dailyLimit: <span class="s">"50"</span>,</span><span class="l">  perPaymentCap: <span class="s">"5"</span>,</span><span class="l">  allow: [apiPayTo],</span><span class="l">  guardians: { threshold: <span class="nm">2</span>, of: [g1, g2, g3] },</span><span class="l">});</span><span class="l"> </span><span class="l"><span class="cm">// x402: pays on 402, retries, returns the data</span></span><span class="l"><span class="k">const</span> res = <span class="k">await</span> agent.<span class="f">fetch</span>(<span class="s">"https://vaultice.cloud/v1/demo/forecast"</span>);</span><span class="l"> </span><span class="l"><span class="k">await</span> agent.<span class="f">stop</span>();      <span class="cm">// freeze all spending</span></span><span class="l"><span class="k">await</span> agent.<span class="f">rotateKey</span>(); <span class="cm">// new key, same address</span></span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIVE -->
+<section class="sec" id="live">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="kicker rv">Live on Robinhood Chain</div><h2 class="rv">Every number here is read from the contracts.</h2></div>
+      <p class="lead rv">Refreshed every 15 seconds from Robinhood Chain. Nothing is typed in by hand; a dash means the contract behind it is not deployed yet.</p>
+    </div>
+    <div class="stats">
+      <div class="glass stat rv"><span>Agent wallets</span><b data-live="wallets">—</b><small data-live-hint="wallets">counts from the factory deploy</small></div>
+      <div class="glass stat rv" style="transition-delay:.05s"><span>Agent payments</span><b data-live="payments">—</b><small data-live-hint="payments">every Paid event on chain</small></div>
+      <div class="glass stat rv" style="transition-delay:.1s"><span>Paid by agents (USDG)</span><b data-live="volume">—</b><small data-live-hint="volume">sum of agent payments</small></div>
+      <div class="glass stat rv"><span>Fees to the engine (USDG)</span><b data-live="fees">—</b><small data-live-hint="fees">fills in after the token launch</small></div>
+      <div class="glass stat rv" style="transition-delay:.05s"><span>Tokens burned</span><b data-live="burned">—</b><small data-live-hint="burned">fills in after the token launch</small></div>
+      <div class="glass stat rv" style="transition-delay:.1s"><span>Paid to holders (USDG)</span><b data-live="rewards">—</b><small data-live-hint="rewards">fills in after the token launch</small></div>
+    </div>
+    <div class="live-meta"><span class="dotwrap"><span class="dot" data-live-dot></span><span data-live-when>connecting to Robinhood Chain…</span></span><span data-agent-last>Live demo agent: pays this site's x402 API on mainnet every 6 hours once the factory is deployed.</span></div>
+    <div class="glass demo rv">
+      <div class="demo-top"><div><h3>Try the x402 demo API</h3><p>A real paid endpoint: 0.001 USDG per call, payable only by a Vaultice wallet.</p></div><button class="btn btn-chrome" data-demo-run style="height:44px">Send GET /v1/demo/forecast</button></div>
+      <pre data-demo-out>$ curl -i https://vaultice.cloud/v1/demo/forecast
+<span style="color:#5b5b61">press the button to send it from your browser</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ============ PROOF -->
+<section class="sec" id="proof">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><div class="kicker rv">Proof</div><h2 class="rv">What exists today, what is tested, what comes at launch.</h2></div>
+      <p class="lead rv">Every claim on this page, with its evidence. The full list with live checks is on <a href="/proof">/proof</a>.</p>
+    </div>
+    <div class="legend rv"><span><i style="background:#7fd9a4"></i>Live · running in public now</span><span><i style="background:#e8c48a"></i>Tested · passed tests, results published</span><span><i style="background:#8e8e94"></i>At launch · ships with the mainnet launch</span></div>
+    <div class="glass ptable rv">
+      <table>
+        <thead><tr><th>Component</th><th>Evidence</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>x402 protocol</td><td>Open standard with public spec and SDKs</td><td><span class="badge" style="color:#7fd9a4;border-color:#7fd9a4">Live</span></td></tr>
+          <tr><td>Robinhood Chain</td><td>Mainnet, chain 4663 (Arbitrum Orbit L2)</td><td><span class="badge" style="color:#7fd9a4;border-color:#7fd9a4">Live</span></td></tr>
+          <tr><td>ML-DSA-65 · SLH-DSA</td><td>NIST FIPS 204 and FIPS 205, published Aug 2024</td><td><span class="badge" style="color:#7fd9a4;border-color:#7fd9a4">Live</span></td></tr>
+          <tr><td>On-chain ML-DSA-65 verifier</td><td>Live on Robinhood Chain at 0xA6a6…DbE2 (unchanged MIT code). ~5.8M gas for one payment, ~323K per payment in a batch of 20</td><td><span class="badge" style="color:#7fd9a4;border-color:#7fd9a4">Live</span></td></tr>
+          <tr data-proof="wallet"><td>Agent wallet contract</td><td>21 contract tests, real ML-DSA-65 signatures. Address appears here once deployed</td><td><span class="badge" data-proof-status style="color:#e8c48a;border-color:#e8c48a">Tested</span></td></tr>
+          <tr data-proof="rules"><td>Limits, whitelist, STOP</td><td>Contract tests: cap, daily limit, allowlist, STOP by owner or guardian</td><td><span class="badge" data-proof-status style="color:#e8c48a;border-color:#e8c48a">Tested</span></td></tr>
+          <tr data-proof="recovery"><td>Key rotation · 2-of-3 guardians</td><td>Recovery drill in tests: rotation, guardian 2-of-3 with veto, cold SLH-DSA key</td><td><span class="badge" data-proof-status style="color:#e8c48a;border-color:#e8c48a">Tested</span></td></tr>
+          <tr data-proof="engine"><td>Hourly receipts · fee engine</td><td>Fee split 50/30/20, burner, rewards, receipts, 2-day timelock. Deploys after the token</td><td><span class="badge" data-proof-status style="color:#e8c48a;border-color:#e8c48a">Tested</span></td></tr>
+          <tr data-proof="sdk"><td>SDK · CLI</td><td>npm i vaultice · end-to-end x402 test on a local chain</td><td><span class="badge" data-proof-status style="color:#e8c48a;border-color:#e8c48a">Tested</span></td></tr>
+          <tr data-proof="token"><td>Token contract</td><td><span data-ca-text>CA: Not launched</span></td><td><span class="badge" data-proof-status style="color:#8e8e94;border-color:#8e8e94">At launch</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="proof-cta rv"><a class="btn btn-ghost" href="/proof">Open live proof</a><a class="btn btn-ghost" href="https://github.com/vaultice/vaultice" target="_blank" rel="noopener">Read the code</a></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div><a class="brand" href="#top"><img src="/assets/img/LOGO_FILE" alt="">Vaultice</a><p>Post-quantum contract wallets for AI agents, paying over x402 on Robinhood Chain. Contracts are tested, not audited. Keep amounts small.</p></div>
+      <div><h5>Product</h5><a href="#how">How it works</a><a href="#simulator">Simulator</a><a href="/download/">Desktop app</a><a href="#sdk">SDK</a></div>
+      <div><h5>Verify</h5><a href="/proof">Proof (live checks)</a><a href="/v1/demo">x402 demo API</a><a href="/llms.txt">llms.txt</a></div>
+      <div><h5>Community</h5><a href="https://x.com/vaulticecloud" target="_blank" rel="noopener">X · @vaulticecloud</a><a href="https://github.com/vaultice/vaultice" target="_blank" rel="noopener">GitHub</a><a href="https://www.npmjs.com/package/vaultice" target="_blank" rel="noopener">npm</a></div>
+    </div>
+    <div class="foot-bottom"><span>© 2026 Vaultice · MIT</span><span data-ca-text>CA: Not launched</span></div>
+  </div>
+</footer>
+
+<script src="/assets/site.js?v=BUILD" defer></script>
+<script src="/live.js?v=BUILD" defer></script>
+</body>
+</html>
