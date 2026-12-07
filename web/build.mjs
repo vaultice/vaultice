@@ -166,5 +166,9 @@ rep("@media(max-width:900px){.g2,.g3,.g6{grid-template-columns:minmax(0,1fr)}", 
 rep("</body>", '<script src="/live.js" defer></script>\n</body>');
 
 fs.mkdirSync(new URL("./public/", import.meta.url), { recursive: true });
+// X account: icon button next to GitHub in the nav, and a footer link.
+const XURL = "https://x.com/vaulticecloud";
+rep('<a class="navl" href="' + LINKS.github + '"', '<a class="navl" href="' + XURL + '" target="_blank" rel="noopener" aria-label="Vaultice on X" title="Vaultice on X" style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border: 1px solid #222225; border-radius: 999px; color: #A9A9AF"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z"/></svg></a><a class="navl" href="' + LINKS.github + '"');
+rep('<a href="/proof" style="color: #8E8E94">Proof (live checks)</a>', '<a href="/proof" style="color: #8E8E94">Proof (live checks)</a><a href="' + XURL + '" target="_blank" rel="noopener" style="color: #8E8E94">X · @vaulticecloud</a>');
 fs.writeFileSync(OUT, h);
 console.log("built public/index.html", (h.length / 1024).toFixed(0) + " KB");
