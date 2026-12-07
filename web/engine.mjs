@@ -28,7 +28,9 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
   // ---------- keeper key (gas only; see header)
   let keeper = read("keeper.json", null);
   if (!keeper?.key) { const w = ethers.Wallet.createRandom(); keeper = { address: w.address, key: w.privateKey, created: new Date().toISOString() }; write("keeper.json", keeper); }
-  const keeperWallet = new ethers.Wallet(keeper.key, provider);
+  // one nonce counter for every keeper transaction: a load-balanced public RPC can return a stale nonce between
+  // back-to-back sends; after any failure the counter is re-read from the chain
+  const keeperWallet = new ethers.NonceManager(new ethers.Wallet(keeper.key, provider));
 
   // ---------- deploy steps (built here, signed by the owner)
   const deployData = (k, args) => art[k].bytecode + new ethers.Interface(art[k].abi).encodeDeploy(args).slice(2);
@@ -77,6 +79,7 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
     } catch (e) { console.log("[verify] failed", id, e.message); return null; }
   }
   async function verifyAll() {
+    if ((await provider.getNetwork()).chainId !== 4663n) return; // only real Robinhood Chain deployments go to Sourcify
     const d = deployed();
     for (const id of Object.keys(SRCS)) if (d[id] && !(d.verify?.[id]?.status < 300)) await verifySource(id, d[id], d[id + "Tx"] || (id === "implementation" ? d.factoryTx : null));
   }
@@ -116,7 +119,7 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
   // if the RPC hiccups, keep showing the last numbers read from the chain instead of blanking the site
   async function stats() { try { const v = await statsFresh(); lastGood = v; return v; } catch (e) { if (lastGood) return { ...lastGood, stale: true }; throw e; } }
   async function statsFresh() {
-    if (statsCache && Date.now() - statsCache.at < 12_000) return statsCache.v;
+    if (statsCache && Date.now() - statsCache.at < 30_000) return statsCache.v;
     const d = deployed(), v = { deployed: d.factory ? { factory: d.factory, implementation: d.implementation, fees: d.fees || null, burner: d.burner || null, rewards: d.rewards || null, receipts: d.receipts || null, ...VERIFIERS } : null };
     if (d.factory) {
       const f = C("factory", d.factory);
@@ -130,7 +133,7 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
     if (d.burner) { const b = C("burner", d.burner); v.burnedTokens = Number(ethers.formatUnits(await b.totalBurned(), 18)); v.burns = Number(await b.burnCount()); }
     if (d.rewards) { const r = C("rewards", d.rewards); v.rewardsPaidUsdg = Number(ethers.formatUnits(await r.totalPaid(USDG), 6)); v.rewardsPaidEth = Number(ethers.formatEther(await r.totalPaid(ethers.ZeroAddress))); v.rewardRounds = Number(await r.roundCount()); }
     if (d.receipts) v.receiptHours = Number(await C("receipts", d.receipts).hourCount());
-    v.keeper = { address: keeper.address, eth: Number(ethers.formatEther(await provider.getBalance(keeper.address).catch(() => 0n))) };
+    v.keeper = { address: keeper.address, eth: Number(ethers.formatEther(await provider.getBalance(keeper.address).catch(() => 0n))), state: health.state || null, lastTickAt: health.lastTickAt || null, lastReward: health.lastReward || null, recentErrors: health.errors.slice(0, 3), pendingPayouts: read("rewards-pending.json", []).length };
     statsCache = { at: Date.now(), v }; return v;
   }
 
@@ -165,18 +168,36 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
   }
 
   // ---------- hourly keeper
+  const health = read("keeper-health.json", { ticks: 0, errors: [] });
+  const noteError = (step, e) => { const m = String(e?.shortMessage || e?.message || e).slice(0, 200); health.errors.unshift({ step, msg: m, at: new Date().toISOString() }); health.errors = health.errors.slice(0, 20); keeperWallet.reset(); log(step, "failed:", m); };
   const log = (...a) => console.log(new Date().toISOString(), "[keeper]", ...a);
+  let ticking = false;
   async function keeperTick() {
-    const d = deployed(); if (!d.fees) return;
+    if (ticking) return; ticking = true; // a slow tick never overlaps the next one
+    try { await tickInner(); } finally { health.lastTickAt = new Date().toISOString(); health.ticks++; write("keeper-health.json", health); ticking = false; }
+  }
+  async function tickInner() {
+    const d = deployed(); if (!d.fees) { health.state = "waiting-deploy"; return; }
     const bal = await provider.getBalance(keeper.address).catch(() => 0n);
-    if (bal < 20_000_000_000_000n) return log("keeper has no gas: fund", keeper.address); // < 0.00002 ETH
+    if (bal < 20_000_000_000_000n) { health.state = "no-gas"; return log("keeper has no gas: fund", keeper.address); } // < 0.00002 ETH
+    health.state = "running";
     const st = read("keeper-state.json", {});
-    // 1) push fee buckets to burner / rewards / ops (anyone may call)
+    // 0) finish reward payouts an earlier tick could not complete (crash, RPC error, gas)
+    try { const r = await resumePayouts(); if (r) log("resumed payouts", r); } catch (e) { noteError("resume", e); }
+    // 1) push fee buckets to burner / rewards / ops (anyone may call). ETH or USDG sent straight to the fee
+    //    contract (outside pay()) is first credited with sync(), so nothing sits outside the 50/30/20 split.
     try {
       const fe = C("fees", d.fees, keeperWallet);
-      const [u0, u1] = await Promise.all([fe.unreleased(USDG, 0), fe.unreleased(ethers.ZeroAddress, 0)]);
-      if (u0 > 0n || u1 > 0n) { const r = await (await fe.release()).wait(); log("release", r.hash); }
-    } catch (e) { log("release failed:", e.shortMessage || e.message); }
+      let untracked = false;
+      for (const t of [USDG, ethers.ZeroAddress]) {
+        const [u] = await fe.stats(t); const tracked = u[0] + u[1] + u[2];
+        const held = t === USDG ? await C2(USDG).balanceOf(d.fees) : await provider.getBalance(d.fees);
+        if (held > tracked) untracked = true;
+      }
+      if (untracked) { const r = await (await fe.sync()).wait(); log("sync", r.hash); }
+      const [s0, s1] = await Promise.all([fe.stats(USDG), fe.stats(ethers.ZeroAddress)]);
+      if ([...s0[0], ...s1[0]].some((x) => x > 0n)) { const r = await (await fe.release()).wait(); log("release", r.hash); }
+    } catch (e) { noteError("release", e); }
     // 2a) USDG fees -> ETH through the fixed v3 pool (min out from the pool price, 2% slippage)
     try {
       const b = C("burner", d.burner, keeperWallet), usdgBal = await C2(USDG).balanceOf(d.burner);
@@ -188,7 +209,7 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
         const min = BigInt(Math.floor(wethOut * 0.98));
         const r = await (await b.sellQuote(usdgBal, min)).wait(); log("sellQuote", ethers.formatUnits(usdgBal, 6), "USDG", r.hash);
       }
-    } catch (e) { log("sellQuote failed:", e.shortMessage || e.message); }
+    } catch (e) { noteError("sellQuote", e); }
     // 2b) burn the ETH the burner holds: Pons curve before graduation, the Uniswap pool after (tokens go straight to DEAD).
     //     Never without a fresh on-chain quote: no quote, no burn this round.
     try {
@@ -207,26 +228,32 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
           }
         }
       }
-    } catch (e) { log("burn failed:", e.shortMessage || e.message); }
-    // 3) commit the receipt for the last finished hour
+    } catch (e) { noteError("burn", e); }
+    // 3) commit receipts for every finished hour not committed yet (backfills up to 24 hours after downtime)
     try {
-      const hour = Math.floor(Date.now() / 3_600_000) - 1;
-      if (st.lastReceiptHour !== hour) { const r = await commitReceipt(hour); st.lastReceiptHour = hour; if (r) log("receipt", hour, r); }
-    } catch (e) { log("receipt failed:", e.shortMessage || e.message); }
-    // 4) holder rewards: one round per hour over what the pool holds (USDG and ETH), paid straight to holders
+      const last = Math.floor(Date.now() / 3_600_000) - 1;
+      for (let hour = Math.max((st.lastReceiptHour ?? last - 1) + 1, last - 23); hour <= last; hour++) {
+        const r = await commitReceipt(hour); st.lastReceiptHour = hour; write("keeper-state.json", st); if (r) log("receipt", hour, r);
+      }
+    } catch (e) { noteError("receipt", e); }
+    // 4) holder rewards: one round per hour over what the pool holds (USDG and ETH), weighted by how long each
+    //    wallet held during the hour, paid straight to holders. The hour is only marked done when the round worked.
     try {
       const hour = Math.floor(Date.now() / 3_600_000);
-      if (st.lastRewardHour !== hour) { const r = await rewardRound(); st.lastRewardHour = hour; if (r) log("rewards", r); }
-    } catch (e) { log("rewards failed:", e.shortMessage || e.message); }
+      if (st.lastRewardHour !== hour) { const r = await rewardRound(); st.lastRewardHour = hour; if (r) { log("rewards", r); health.lastReward = { at: new Date().toISOString(), msg: r }; } }
+    } catch (e) { noteError("rewards", e); }
     write("keeper-state.json", st);
   }
 
-  /** Token balances from Transfer logs, kept incrementally in DATA/holders.json. */
+  /** Token balances from Transfer logs, kept incrementally in DATA/holders.json, plus the transfers of the last
+   *  few hours with their block times (for time-weighted rewards). */
+  const WINDOW = 3600, KEEP_RECENT = 3 * 3600;
   async function holderBalances(ca) {
     const TRANSFER = ethers.id("Transfer(address,address,uint256)");
     let h = read("holders.json", null);
-    if (!h || lc(h.ca) !== lc(ca)) h = { ca, from: Number(process.env.TOKEN_FROM_BLOCK || 0), bal: {} };
-    const head = await provider.getBlockNumber();
+    if (!h || lc(h.ca) !== lc(ca)) h = { ca, from: Number(process.env.TOKEN_FROM_BLOCK || 0), bal: {}, recent: [] };
+    h.recent ||= [];
+    const head = await provider.getBlockNumber(), headTs = Number((await provider.getBlock(head)).timestamp);
     if (!h.from) { // the token's first mint: walk back in 500k-block windows over Transfer(from 0x0) logs
       const ZERO_T = ethers.zeroPadValue(ethers.ZeroAddress, 32); let first = null;
       for (let to = head; to > 0 && first === null; to -= 500_000) {
@@ -236,49 +263,119 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
       }
       h.from = first ?? Math.max(0, head - 500_000);
     }
+    // block times only for transfers inside the recent window: find its first block once per call
+    const recentFrom = h.from <= head ? await blockAt(headTs - KEEP_RECENT) : head + 1;
+    const ts = new Map();
+    const timeOf = async (b) => { if (!ts.has(b)) ts.set(b, Number((await provider.getBlock(b)).timestamp)); return ts.get(b); };
     for (let b = h.from; b <= head; b += 10_000) {
       const to = Math.min(head, b + 9_999);
       const logs = await provider.getLogs({ address: ca, topics: [TRANSFER], fromBlock: b, toBlock: to });
       for (const g of logs) {
-        const a = "0x" + g.topics[1].slice(26), z = "0x" + g.topics[2].slice(26), v = BigInt(g.data);
+        const a = lc("0x" + g.topics[1].slice(26)), z = lc("0x" + g.topics[2].slice(26)), v = BigInt(g.data);
         h.bal[a] = (BigInt(h.bal[a] || 0) - v).toString(); h.bal[z] = (BigInt(h.bal[z] || 0) + v).toString();
+        if (g.blockNumber >= recentFrom) h.recent.push({ t: await timeOf(g.blockNumber), a, z, v: v.toString() });
       }
       h.from = to + 1;
     }
+    h.recent = h.recent.filter((e) => e.t >= headTs - KEEP_RECENT);
+    h.headTs = headTs;
     write("holders.json", h);
-    return h.bal;
+    return h;
+  }
+  /** Time-weighted balance of every account over [start, end]: a wallet that bought one minute before the round
+   *  gets one minute's worth, not the whole hour. */
+  function timeWeighted(h, start, end) {
+    const deltas = new Map(); // account -> [{t, d}] for transfers after `start`
+    for (const e of h.recent) {
+      if (e.t <= start) continue;
+      for (const [acct, d] of [[e.a, -BigInt(e.v)], [e.z, BigInt(e.v)]]) { if (!deltas.has(acct)) deltas.set(acct, []); deltas.get(acct).push({ t: e.t, d }); }
+    }
+    const out = new Map(), span = BigInt(end - start);
+    for (const [acct, v] of Object.entries(h.bal)) {
+      const cur = BigInt(v), ds = (deltas.get(acct) || []).sort((x, y) => x.t - y.t);
+      let b = cur - ds.reduce((s, x) => s + x.d, 0n); // balance at `start`
+      let t = start, w = 0n;
+      for (const x of ds) { const at = Math.min(x.t, end); if (at > t) { w += (b > 0n ? b : 0n) * BigInt(at - t); t = at; } if (x.t <= end) b += x.d; }
+      if (end > t) w += (b > 0n ? b : 0n) * BigInt(end - t);
+      if (w > 0n) out.set(acct, w / span);
+    }
+    return out;
+  }
+  const codeCache = read("code-cache.json", {});
+  async function isEoa(a) {
+    if (codeCache[a] === undefined) { const c = await provider.getCode(a); codeCache[a] = c === "0x" ? "eoa" : c.startsWith("0xef0100") ? "eoa" : "contract"; }
+    return codeCache[a] === "eoa"; // EIP-7702 delegated EOAs are still people
   }
   async function rewardRound() {
     const d = deployed(), c = token.config(); if (!d.rewards || !c.ca) return null;
+    if (read("rewards-pending.json", []).length) return null; // finish the last round's payouts first
     const rw = C("rewards", d.rewards, keeperWallet);
     const route = await token.routeOf(c.ca).catch(() => null);
-    const bal = await holderBalances(c.ca);
-    const skip = new Set([ethers.ZeroAddress, DEAD, d.burner, d.rewards, d.fees, route?.curve].filter(Boolean).map(lc));
-    const holders = [];
-    for (const [a, v] of Object.entries(bal)) { const n = BigInt(v); if (n > 0n && !skip.has(lc(a))) holders.push([a, n]); }
+    const h = await holderBalances(c.ca), end = h.headTs - 1, start = end - WINDOW; // chain time, not the server clock
+    const skip = new Set([ethers.ZeroAddress, DEAD, d.burner, d.rewards, d.fees, d.factory, route?.curve].filter(Boolean).map(lc));
+    const minHold = BigInt(process.env.REWARD_MIN_TOKENS || 0) * 10n ** 18n, maxHolders = Number(process.env.REWARD_MAX_HOLDERS || 1000);
+    let weights = [];
+    for (const [a, w] of timeWeighted(h, start, end)) if (w > minHold && w > 0n && !skip.has(a)) weights.push([a, w]);
+    weights.sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : 0));
     const eoa = [];
-    for (const [a, n] of holders) if ((await provider.getCode(a)) === "0x") eoa.push([ethers.getAddress(a), n]); // pools and contracts excluded
+    for (const [a, w] of weights) { if (eoa.length >= maxHolders) break; if (await isEoa(a)) eoa.push([ethers.getAddress(a), w]); } // pools and contracts excluded
+    write("code-cache.json", codeCache);
     if (!eoa.length) return null;
-    const total = eoa.reduce((s, x) => s + x[1], 0n), out = [];
+    const out = [];
     for (const asset of [USDG, ethers.ZeroAddress]) {
-      const avail = await rw.available(asset); const minPool = asset === USDG ? BigInt(process.env.REWARD_MIN_USDG || 100_000) : BigInt(process.env.REWARD_MIN_WEI || 10_000_000_000_000); // default 0.10 USDG / 0.00001 ETH
+      const avail = await rw.available(asset);
+      const minPool = asset === USDG ? BigInt(process.env.REWARD_MIN_USDG || 100_000) : BigInt(process.env.REWARD_MIN_WEI || 10_000_000_000_000); // 0.10 USDG / 0.00001 ETH
+      const dust = asset === USDG ? BigInt(process.env.REWARD_DUST_USDG || 1_000) : BigInt(process.env.REWARD_DUST_WEI || 1_000_000_000_000); // 0.001 USDG / 0.000001 ETH
       if (avail < minPool) continue;
-      const shares = eoa.map(([a, n]) => [a, (avail * n) / total]).filter((x) => x[1] > 0n);
+      // shares below the dust line cost more gas than they pay: drop those holders and share among the rest
+      let pool = eoa, shares = [];
+      for (let pass = 0; pass < 3; pass++) {
+        const total = pool.reduce((s, x) => s + x[1], 0n);
+        shares = pool.map(([a, w]) => [a, (avail * w) / total]);
+        const keep = shares.filter((x) => x[1] >= dust);
+        if (keep.length === shares.length || !keep.length) { shares = keep; break; }
+        const ok = new Set(keep.map((x) => x[0])); pool = pool.filter((x) => ok.has(x[0]));
+      }
+      if (!shares.length) continue;
       const sum = shares.reduce((s, x) => s + x[1], 0n);
       const leaves = shares.map(([a, v]) => ethers.keccak256(ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [a, v]))));
-      const root = merkleRoot(leaves), now = Math.floor(Date.now() / 1000);
-      const rc = await (await rw.postRound(asset, root, sum, shares.length, now - 3600, now - 1)).wait();
-      const id = Number(await rw.roundCount()) - 1;
+      const root = merkleRoot(leaves);
+      const rc = await (await rw.postRound(asset, root, sum, shares.length, start, end)).wait();
+      const id = Number(rw.interface.parseLog(rc.logs.find((g) => lc(g.address) === lc(d.rewards))).args.round);
       const proofs = shares.map((_, i) => proofFor(leaves, i));
-      for (let i = 0; i < shares.length; i += 40) {
-        const s = shares.slice(i, i + 40);
-        await (await rw.payoutMany(id, s.map((x) => x[0]), s.map((x) => x[1]), proofs.slice(i, i + 40))).wait();
-      }
-      const all = read("rewards.json", []); all.unshift({ id, asset, total: sum.toString(), holders: shares.length, root, tx: rc.hash, at: new Date().toISOString() }); write("rewards.json", all.slice(0, 500));
+      // persist before paying: if anything breaks mid-way, the next tick resumes from here
+      const pending = read("rewards-pending.json", []);
+      pending.push({ id, asset, shares: shares.map(([a, v]) => [a, v.toString()]), proofs, tries: 0 }); write("rewards-pending.json", pending);
+      const all = read("rewards.json", []); all.unshift({ id, asset, total: sum.toString(), holders: shares.length, root, tx: rc.hash, window: [start, end], weighted: "time", at: new Date().toISOString() }); write("rewards.json", all.slice(0, 500));
       out.push(`round ${id}: ${asset === USDG ? ethers.formatUnits(sum, 6) + " USDG" : ethers.formatEther(sum) + " ETH"} to ${shares.length} holders`);
     }
+    await resumePayouts();
     statsCache = null;
     return out.join("; ") || null;
+  }
+  /** Pay every pending round in chunks of 40, skipping what is already claimed on chain. A round that still has
+   *  unpaid holders after 12 tries (a wallet refusing the transfer) is dropped; its rest returns to the pool after
+   *  30 days through closeRound. */
+  async function resumePayouts() {
+    const d = deployed(); if (!d.rewards) return null;
+    const rw = C("rewards", d.rewards, keeperWallet);
+    let pending = read("rewards-pending.json", []), paid = 0;
+    for (const p of pending) {
+      p.tries = (p.tries || 0) + 1;
+      const todo = [];
+      for (let i = 0; i < p.shares.length; i++) if (!(await rw.claimed(p.id, p.shares[i][0]))) todo.push(i);
+      for (let k = 0; k < todo.length; k += 40) {
+        const idx = todo.slice(k, k + 40);
+        await (await rw.payoutMany(p.id, idx.map((i) => p.shares[i][0]), idx.map((i) => BigInt(p.shares[i][1])), idx.map((i) => p.proofs[i]))).wait();
+        paid += idx.length;
+      }
+      p.done = true;
+      for (const i of todo) if (!(await rw.claimed(p.id, p.shares[i][0]))) { p.done = false; break; }
+      write("rewards-pending.json", pending);
+    }
+    pending = pending.filter((p) => !p.done && p.tries < 12);
+    write("rewards-pending.json", pending);
+    return paid ? `${paid} payouts` : null;
   }
   function proofFor(leaves, index) {
     const proof = []; let lvl = leaves.slice(), i = index;
@@ -328,5 +425,5 @@ export function createEngine({ dataDir, provider, token, art, minHold = BigInt(p
   }
 
   const rewardLog = () => read("rewards.json", []);
-  return { verifyAll, keeperKey: () => keeper.key, deployed, nextStep, recordStep, stats, demoChallenge, demoVerify, demoPrice: DEMO_PRICE, keeperAddress: keeper.address, startKeeper, keeperTick, merkleRoot, proofFor, rewardLog };
+  return { timeWeighted, resumePayouts, verifyAll, keeperKey: () => keeper.key, deployed, nextStep, recordStep, stats, demoChallenge, demoVerify, demoPrice: DEMO_PRICE, keeperAddress: keeper.address, startKeeper, keeperTick, merkleRoot, proofFor, rewardLog };
 }
