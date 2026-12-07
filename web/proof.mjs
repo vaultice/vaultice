@@ -58,7 +58,7 @@ export function createProof({ token, engine, rpc, agent }) {
 table{width:100%;border-collapse:collapse}td{border-top:1px solid #1B1B1E;padding:14px 8px;vertical-align:top}td:nth-child(2){white-space:nowrap}td:nth-child(3){font-size:13px;white-space:nowrap}.ev{color:#8E8E94;font:12.5px/1.5 ui-monospace,Consolas,monospace;margin-top:4px;word-break:break-all}
 .st{font:600 11px ui-monospace,monospace;letter-spacing:.08em;padding:4px 9px;border:1px solid;border-radius:999px}.st.live{color:#7FD9A4;border-color:#2c5a3f}.st.tested{color:#E8C48A;border-color:#5f5032}.st.at-launch,.st.pending{color:#8E8E94;border-color:#333}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}header a.b{color:#ECECEF;text-decoration:none;font-weight:600;letter-spacing:.02em}@media(max-width:640px){td:nth-child(3){white-space:normal}}</style></head>
-<body><main><header><a class="b" href="/">Vaultice</a><a href="/proof.json">proof.json</a></header>
+<body><main><header><a class="b" href="/">Vaultice</a><span><a href="/download/">Desktop app</a> · <a href="${GH}">GitHub</a> · <a href="https://x.com/vaulticecloud">X @vaulticecloud</a> · <a href="/proof.json">proof.json</a></span></header>
 <h1>Proof</h1><p class="s">${v.live} of ${v.total} claims are live right now. Checked ${esc(v.checkedAt.replace("T", " ").slice(0, 16))} UTC against Robinhood Chain, npm and GitHub Actions. TESTED means the code passes its tests but is not deployed yet. ${esc(v.notAudited)}</p>
 <table>${rows}</table></main></body></html>`;
   }
@@ -68,6 +68,8 @@ header{display:flex;justify-content:space-between;align-items:center;margin-bott
 
 - [Site](${SITE})
 - [Proof: every claim with live evidence](${SITE}/proof) · [JSON](${SITE}/proof.json)
+- [Desktop app (Windows, macOS, Linux)](${SITE}/download/)
+- [X: @vaulticecloud](https://x.com/vaulticecloud)
 - [Live stats](${SITE}/api/stats)
 - [x402 demo API](${SITE}/v1/demo) (0.001 USDG per call)
 - [Source on GitHub](${GH}) (MIT; PQ verifiers derive from Hashfort v3.1, see NOTICE.md)
