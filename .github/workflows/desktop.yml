@@ -1,0 +1,54 @@
+name: desktop
+# Builds Vaultice desktop for Windows, macOS and Linux and attaches the files to the GitHub release.
+# Release: push a tag desktop-vX.Y.Z whose X.Y.Z matches desktop/package.json "version".
+on:
+  push:
+    tags: ["desktop-v*"]
+  pull_request:
+    paths: ["desktop/**"]
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci --ignore-scripts
+      - run: for f in main.js preload.js core.js renderer/app.js; do node --check "$f"; done
+      - name: version matches tag
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        run: test "desktop-v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}"
+  release:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}" }
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Vaultice Desktop ${GITHUB_REF_NAME#desktop-v}" \
+            --notes "Vaultice desktop for Windows, macOS and Linux. Download from https://vaultice.cloud/download/ and check the SHA-256 of each file. Builds are not code-signed yet: see the download page for the one-time OS prompt."
+  build:
+    if: startsWith(github.ref, 'refs/tags/desktop-v')
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, args: "--win" }
+          - { os: macos-latest, args: "--mac" }
+          - { os: ubuntu-latest, args: "--linux" }
+    runs-on: ${{ matrix.os }}
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npx electron-builder ${{ matrix.args }} --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"

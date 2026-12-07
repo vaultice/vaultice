@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download Vaultice for desktop</title>
+<meta name="description" content="Vaultice desktop for Windows, macOS and Linux: create post-quantum agent wallets, set limits and press STOP. Your owner key stays in your own wallet.">
+<meta property="og:title" content="Download Vaultice for desktop">
+<meta property="og:description" content="Post-quantum agent wallets, limits and STOP on Robinhood Chain, from your desktop.">
+<meta property="og:image" content="https://vaultice.cloud/og.jpg">
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --text:#ECECEF; --muted:#8E8E94; --dim:#5d5d63; --line:#1B1B1E; --line2:#26262b; --card:#0b0b0d; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#000; color:var(--text); font:16px/1.6 Inter, system-ui, sans-serif; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 28px; }
+  header { display:flex; align-items:center; justify-content:space-between; height:72px; border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:10px; font-weight:600; text-decoration:none; letter-spacing:-.01em; }
+  .brand img { width:28px; height:28px; }
+  header nav { display:flex; gap:22px; font-size:14px; color:var(--muted); }
+  header nav a { text-decoration:none; } header nav a:hover { color:var(--text); }
+  .hero { position:relative; text-align:center; padding:84px 0 56px; overflow:hidden; }
+  .hero::before { content:""; position:absolute; inset:0; background:radial-gradient(560px circle at 50% 30%, rgba(236,236,240,.08), transparent 65%); pointer-events:none; }
+  .hero img { width:132px; height:132px; filter:drop-shadow(0 0 40px rgba(255,255,255,.12)); }
+  .kick { font:500 12px "JetBrains Mono", monospace; letter-spacing:.2em; text-transform:uppercase; color:var(--muted); margin-top:26px; }
+  h1 { font-size:clamp(36px, 5.4vw, 60px); line-height:1.04; letter-spacing:-.045em; margin:14px 0 0; font-weight:600; background:linear-gradient(180deg,#fff,#D4D5DB 55%,#8B8C93); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .lead { color:#B4B4BA; max-width:640px; margin:18px auto 0; font-size:17px; }
+  .cta { margin-top:34px; display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .btn { display:inline-flex; align-items:center; gap:10px; height:54px; padding:0 30px; border-radius:12px; font-weight:600; text-decoration:none; background:linear-gradient(180deg,#fff,#c6c7cd); color:#000; border:0; font-size:16px; }
+  .btn.ghost { background:#0e0e11; color:var(--text); border:1px solid var(--line2); height:44px; font-size:14px; padding:0 18px; font-weight:500; }
+  .meta { font:12px "JetBrains Mono", monospace; color:var(--dim); }
+  .sec { padding:56px 0; border-top:1px solid var(--line); }
+  h2 { font-size:26px; letter-spacing:-.03em; margin:0 0 22px; font-weight:600; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .card h3 { margin:0 0 6px; font-size:16px; font-weight:600; }
+  .card p { margin:0; color:var(--muted); font-size:14px; }
+  .card .os { font:500 11px "JetBrains Mono", monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--dim); margin-bottom:12px; }
+  .files { display:flex; flex-direction:column; gap:8px; margin-top:14px; }
+  .file { display:flex; justify-content:space-between; gap:10px; align-items:center; padding:10px 12px; border:1px solid var(--line2); border-radius:10px; text-decoration:none; font-size:14px; }
+  .file:hover { border-color:#3a3a40; }
+  .file span { font:11px "JetBrains Mono", monospace; color:var(--dim); white-space:nowrap; }
+  .sha { font:11px "JetBrains Mono", monospace; color:var(--dim); word-break:break-all; margin-top:4px; }
+  .steps { margin:14px 0 0; padding-left:18px; color:var(--muted); font-size:14px; }
+  .steps li { margin:4px 0; }
+  code { font:13px "JetBrains Mono", monospace; background:#111114; border:1px solid var(--line2); border-radius:6px; padding:1px 6px; color:#C9C9CE; }
+  .notice { padding:14px 18px; border:1px solid #4d4230; background:#15120c; color:#E8C48A; border-radius:12px; font-size:14px; margin-top:18px; text-align:left; }
+  .pending { color:var(--muted); font-size:15px; }
+  footer { border-top:1px solid var(--line); padding:28px 0 48px; color:var(--dim); font-size:13px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+  @media (max-width:820px) { .grid { grid-template-columns:1fr; } header nav { display:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="brand" href="/"><img src="/favicon.png" alt="">Vaultice</a>
+    <nav><a href="/#system">System</a><a href="/#simulator">Simulator</a><a href="/#sdk">SDK</a><a href="/proof">Proof</a><a href="https://github.com/vaultice/vaultice">GitHub</a><a href="https://x.com/vaulticecloud">X</a></nav>
+  </header>
+
+  <section class="hero">
+    <img src="/download/logo.png" alt="Vaultice">
+    <div class="kick">Vaultice desktop</div>
+    <h1>Your agents' wallets,<br>on your desktop.</h1>
+    <p class="lead">Create post-quantum agent wallets, set daily limits and per-payment caps, keep a whitelist, and press STOP in one click. Agent keys are made and encrypted on your computer. Your owner key never leaves your own browser wallet.</p>
+    <div class="cta" id="cta"><div class="pending">Checking the latest release…</div></div>
+  </section>
+
+  <section class="sec">
+    <h2>All downloads</h2>
+    <div class="grid" id="grid">
+      <div class="card"><div class="os">Windows</div><h3>Windows 10 and 11</h3><p>64-bit installer (.exe).</p><div class="files" data-os="win"></div>
+        <ol class="steps"><li>Run the installer.</li><li>If Windows SmartScreen appears, click <b>More info</b> → <b>Run anyway</b>. The app is not code-signed yet.</li></ol></div>
+      <div class="card"><div class="os">macOS</div><h3>Apple silicon and Intel</h3><p>Disk image (.dmg).</p><div class="files" data-os="mac"></div>
+        <ol class="steps"><li>Drag Vaultice to Applications.</li><li>The app is not notarized yet: right-click it → <b>Open</b>. If macOS still refuses, run <code>xattr -cr /Applications/Vaultice.app</code>.</li></ol></div>
+      <div class="card"><div class="os">Linux</div><h3>AppImage and .deb</h3><p>x64.</p><div class="files" data-os="linux"></div>
+        <ol class="steps"><li>AppImage: <code>chmod +x Vaultice-*.AppImage</code>, then run it.</li><li>Debian/Ubuntu: <code>sudo apt install ./Vaultice-*.deb</code></li></ol></div>
+    </div>
+    <div class="notice">Only download Vaultice from <b>vaultice.cloud/download</b> or the <a href="https://github.com/vaultice/vaultice/releases">GitHub releases</a> of vaultice/vaultice. Each file's SHA-256 is listed above; check it before you install. We never send the app in DMs.</div>
+  </section>
+
+  <section class="sec">
+    <h2>What it does</h2>
+    <div class="grid">
+      <div class="card"><h3>Create agent wallets</h3><p>A new ML-DSA-65 agent key and SLH-DSA recovery key are made on your computer. You save the recovery key to a file; the agent key is encrypted with your OS keychain.</p></div>
+      <div class="card"><h3>Limits and STOP</h3><p>Daily limit, per-payment cap and whitelist are written into the wallet contract. STOP freezes every payment in one transaction.</p></div>
+      <div class="card"><h3>Your wallet signs</h3><p>Owner actions open in MetaMask, Rabby or any EVM wallet in your browser through a page on 127.0.0.1. The app never holds your owner key.</p></div>
+      <div class="card"><h3>Balances and activity</h3><p>USDG balance, spent today, payments, STOP and rule changes, read live from Robinhood Chain.</p></div>
+      <div class="card"><h3>Hand off to your agent</h3><p>Export the agent key to the machine that runs your agent and use it with <code>npm i vaultice</code>. It can only pay within your limits.</p></div>
+      <div class="card"><h3>Open source</h3><p>MIT, in <a href="https://github.com/vaultice/vaultice/tree/main/desktop">desktop/</a> of the Vaultice repository, built by GitHub Actions from the tagged source.</p></div>
+    </div>
+  </section>
+
+  <footer><span>Vaultice · post-quantum wallets for AI agents on Robinhood Chain</span><span><a href="/">vaultice.cloud</a> · <a href="/proof">Proof</a> · <a href="https://x.com/vaulticecloud">@vaulticecloud</a></span></footer>
+</div>
+<script>
+(async () => {
+  const mb = (b) => (b / 1048576).toFixed(0) + " MB";
+  const osOf = (n) => /\.exe$/i.test(n) ? "win" : /\.dmg$|mac.*\.zip$/i.test(n) ? "mac" : /\.AppImage$|\.deb$|\.rpm$/i.test(n) ? "linux" : null;
+  const ua = navigator.userAgent, mine = /Windows/i.test(ua) ? "win" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : null;
+  const label = { win: "Windows", mac: "macOS", linux: "Linux" };
+  const cta = document.getElementById("cta");
+  let r;
+  try { r = await (await fetch("/api/desktop")).json(); } catch { r = { version: null }; }
+  if (!r.version) {
+    cta.innerHTML = '<div class="pending">The first desktop release is being built. Check back soon, or follow <a href="https://x.com/vaulticecloud">@vaulticecloud</a>.</div>';
+    document.querySelectorAll(".files").forEach((f) => (f.innerHTML = '<span class="meta">Coming with the first release.</span>'));
+    return;
+  }
+  const by = { win: [], mac: [], linux: [] };
+  for (const a of r.assets) { const o = osOf(a.name); if (o) by[o].push(a); }
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  for (const o of Object.keys(by)) {
+    const el = document.querySelector('.files[data-os="' + o + '"]');
+    el.innerHTML = by[o].length ? by[o].map((a) => '<a class="file" href="' + esc(a.url) + '"><b>' + esc(a.name) + '</b><span>' + mb(a.size) + '</span></a>' + (a.sha256 ? '<div class="sha">SHA-256 ' + esc(a.sha256) + '</div>' : "")).join("") : '<span class="meta">Not in this release.</span>';
+  }
+  const pick = mine && by[mine].length ? (mine === "mac" ? by.mac.find((a) => /arm64/.test(a.name)) || by.mac[0] : by[mine].find((a) => /\.(exe|AppImage)$/.test(a.name)) || by[mine][0]) : null;
+  cta.innerHTML = (pick ? '<a class="btn" href="' + esc(pick.url) + '">Download for ' + label[mine] + (mine === "mac" && /arm64/.test(pick.name) ? " (Apple silicon)" : "") + '</a>' : "") +
+    '<div class="meta">Version ' + esc(r.version) + ' · ' + new Date(r.published).toLocaleDateString() + ' · <a href="' + esc(r.page) + '">release notes</a></div>' +
+    (pick ? "" : '<a class="btn ghost" href="#grid">See all downloads</a>');
+})();
+</script>
+</body>
+</html>

@@ -84,8 +84,24 @@ const who = (req) => { const t = tokenOf(req), x = t && sessions.get(sha(t)); re
 const body = (req) => new Promise((ok, no) => { let d = ""; req.on("data", (c) => { d += c; if (d.length > 16384) { no(fail("Request too large.", 413)); req.destroy(); } }); req.on("end", () => { try { ok(d ? JSON.parse(d) : {}); } catch { no(fail("Bad JSON.")); } }); req.on("error", no); });
 const PANEL_CSP = HEADERS["content-security-policy"].replace("connect-src 'self'", "connect-src 'self' https://rpc.mainnet.chain.robinhood.com");
 
+// Latest desktop release (tags desktop-v*) from GitHub, cached 10 minutes. The download page reads this.
+let deskCache = { at: 0, v: null };
+async function desktopRelease() {
+  if (deskCache.v && Date.now() - deskCache.at < 600_000) return deskCache.v;
+  try {
+    const r = await fetch("https://api.github.com/repos/vaultice/vaultice/releases?per_page=30", { headers: { accept: "application/vnd.github+json", "user-agent": "vaultice-site" }, signal: AbortSignal.timeout(10_000) });
+    const list = await r.json();
+    const rel = Array.isArray(list) ? list.find((x) => x.tag_name.startsWith("desktop-v") && !x.draft && !x.prerelease) : null;
+    const v = rel ? { version: rel.tag_name.slice("desktop-v".length), page: rel.html_url, published: rel.published_at,
+      assets: rel.assets.filter((a) => !/.(blockmap|yml|yaml)$/.test(a.name)).map((a) => ({ name: a.name, url: a.browser_download_url, size: a.size, sha256: a.digest ? a.digest.replace(/^sha256:/, "") : null })) } : { version: null };
+    deskCache = { at: Date.now(), v };
+  } catch (e) { if (!deskCache.v) return { version: null, error: "GitHub unreachable" }; }
+  return deskCache.v;
+}
+
 async function api(req, res, url) {
   const k = `${req.method} ${url.pathname}`;
+  if (k === "GET /api/desktop") return json(res, 200, await desktopRelease());
   if (k === "GET /api/token" || k === "GET /api/burns") return json(res, 200, await token.publicView().catch(() => ({ live: false })));
   if (k === "GET /api/stats") return json(res, 200, { ...(await engine.stats().catch(() => ({ deployed: null }))), token: await token.publicView().catch(() => ({ live: false })), rewards: engine.rewardLog().slice(0, 10), demoAgent: agent.status() });
   if (k === "GET /api/health") return json(res, 200, { ok: true });
@@ -142,6 +158,7 @@ http.createServer(async (req, res) => {
     if (req.method === "GET" && (url.pathname === "/proof" || url.pathname === "/proof/")) { const h = await proof.html().catch(() => null); res.writeHead(h ? 200 : 503, { ...HEADERS, "content-type": TYPES[".html"], "cache-control": "no-cache" }); return res.end(h || "The proof checks did not answer. Try again in a minute."); }
     if (req.method === "GET" && url.pathname === "/proof.json") return json(res, 200, await proof.build().catch(() => ({ error: "checks did not answer" })));
     if (req.method === "GET" && url.pathname === "/llms.txt") { res.writeHead(200, { ...HEADERS, "content-type": TYPES[".txt"] }); return res.end(proof.llms()); }
+    if (url.pathname === "/download") { res.writeHead(301, { ...HEADERS, location: "/download/" }); return res.end(); }
     if (url.pathname === "/favicon.ico") return sendFile(res, path.join(PUB, "favicon.png"), { "content-type": "image/png", "cache-control": "public, max-age=86400" });
     if (url.pathname === "/robots.txt") { res.writeHead(200, { ...HEADERS, "content-type": "text/plain" }); return res.end("User-agent: *\nDisallow: /owner-\nDisallow: /api/\n"); }
     if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/v1/")) {

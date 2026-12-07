@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vaultice · Sign in your wallet</title>
+<style>
+  :root { --bg:#000; --card:#0c0c0e; --line:#1f1f23; --text:#ECECEF; --muted:#8E8E94; --red:#ff4d4d; --green:#7FD9A4; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; background:radial-gradient(700px circle at 50% 20%, #141416, #000 60%); color:var(--text); font:15px/1.5 Inter, system-ui, -apple-system, Segoe UI, sans-serif; }
+  .card { width:min(520px, 92vw); background:var(--card); border:1px solid var(--line); border-radius:18px; padding:32px; }
+  .brand { display:flex; align-items:center; gap:12px; font-weight:600; letter-spacing:-.01em; }
+  .brand img { width:34px; height:34px; }
+  h1 { font-size:22px; letter-spacing:-.02em; margin:22px 0 6px; }
+  p { color:var(--muted); margin:0; }
+  .job { margin-top:22px; padding:16px; border:1px solid var(--line); border-radius:12px; background:#08080a; font-size:14px; }
+  .job b { display:block; color:var(--text); font-weight:600; margin-bottom:6px; }
+  .mono { font-family:"JetBrains Mono", ui-monospace, Consolas, monospace; font-size:12px; color:var(--muted); word-break:break-all; }
+  button { margin-top:18px; width:100%; height:46px; border-radius:10px; border:0; font-weight:600; font-size:15px; cursor:pointer; background:linear-gradient(180deg,#fff,#c9cad0); color:#000; }
+  button:disabled { opacity:.4; cursor:default; }
+  .status { margin-top:14px; font-size:13px; min-height:20px; }
+  .err { color:var(--red); } .ok { color:var(--green); }
+  .foot { margin-top:22px; font-size:12px; color:#5d5d63; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand"><img src="logo.png" alt="">Vaultice desktop</div>
+  <h1 id="title">Waiting for a request…</h1>
+  <p id="sub">Keep this tab open. When you start an owner action in the Vaultice app, it shows up here and opens in your browser wallet.</p>
+  <div class="job" id="job" hidden><b id="label"></b><div class="mono" id="detail"></div></div>
+  <button id="go" hidden>Open in wallet</button>
+  <div class="status" id="status"></div>
+  <div class="foot">This page runs on your computer (127.0.0.1) and only talks to the Vaultice app. Your owner key stays in your wallet; the app never sees it.</div>
+</div>
+<script src="ethers.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let current = null, chain = null, busy = false;
+const say = (t, cls = "") => { $("status").textContent = t; $("status").className = "status " + cls; };
+
+async function poll() {
+  try {
+    const r = await (await fetch("job", { cache: "no-store" })).json();
+    chain = r.chain;
+    if (!busy && (!r.job || !current || r.job.id !== current.id)) show(r.job);
+  } catch { say("The Vaultice app is closed. Open it again to continue.", "err"); }
+  setTimeout(poll, 1500);
+}
+function show(job) {
+  current = job;
+  $("job").hidden = $("go").hidden = !job;
+  if (!job) { $("title").textContent = "Waiting for a request…"; return; }
+  $("title").textContent = job.kind === "connect" ? "Connect your owner wallet" : "Confirm in your wallet";
+  $("label").textContent = job.label;
+  $("detail").textContent = job.kind === "tx" ? "to " + job.tx.to + "  ·  from " + job.from : "Vaultice reads your address to find your agent wallets.";
+  $("go").textContent = job.kind === "connect" ? "Connect wallet" : "Open in wallet";
+  say("");
+}
+async function ensureChain() {
+  const now = await ethereum.request({ method: "eth_chainId" });
+  if (now.toLowerCase() === chain.chainId.toLowerCase()) return;
+  try { await ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: chain.chainId }] }); }
+  catch (e) {
+    if (e && (e.code === 4902 || /unrecognized|not been added/i.test(e.message || ""))) await ethereum.request({ method: "wallet_addEthereumChain", params: [chain] });
+    else throw e;
+  }
+}
+async function result(body) { await fetch("result", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); }
+
+$("go").onclick = async () => {
+  if (!current || busy) return;
+  if (!window.ethereum) { say("No browser wallet found. Install MetaMask, Rabby or another EVM wallet, then reload this page.", "err"); return; }
+  busy = true; $("go").disabled = true;
+  const job = current;
+  try {
+    const [addr] = await ethereum.request({ method: "eth_requestAccounts" });
+    await ensureChain();
+    if (job.kind === "connect") {
+      await result({ id: job.id, ok: true, address: ethers.getAddress(addr) });
+      say("Connected: " + ethers.getAddress(addr) + ". You can go back to the app.", "ok");
+    } else {
+      if (addr.toLowerCase() !== job.from.toLowerCase()) throw new Error("Switch your wallet to the owner account " + job.from);
+      const hash = await ethereum.request({ method: "eth_sendTransaction", params: [{ from: job.from, ...job.tx }] });
+      await result({ id: job.id, ok: true, hash });
+      say("Sent. The app is waiting for confirmation on Robinhood Chain.", "ok");
+    }
+    current = null; $("job").hidden = $("go").hidden = true; $("title").textContent = "Done";
+  } catch (e) {
+    const msg = (e && (e.shortMessage || e.message)) || String(e);
+    if (e && e.code === 4001) { await result({ id: job.id, ok: false, error: "Rejected in the wallet" }); say("Rejected. Start again from the app.", "err"); current = null; $("job").hidden = $("go").hidden = true; }
+    else say(msg, "err");
+  } finally { busy = false; $("go").disabled = false; }
+};
+poll();
+</script>
+</body>
+</html>

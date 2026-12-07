@@ -1,0 +1,92 @@
+{
+  "name": "vaultice-desktop",
+  "productName": "Vaultice",
+  "version": "0.1.0",
+  "description": "Vaultice desktop: post-quantum agent wallets, limits and STOP on Robinhood Chain",
+  "main": "main.js",
+  "author": "Vaultice",
+  "license": "MIT",
+  "homepage": "https://vaultice.cloud",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vaultice/vaultice.git"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node test-core.js",
+    "dist": "electron-builder --publish never",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "ethers": "6.13.4",
+    "vaultice": "0.1.0"
+  },
+  "devDependencies": {
+    "electron": "38.8.6",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "cloud.vaultice.desktop",
+    "productName": "Vaultice",
+    "artifactName": "Vaultice-${version}-${os}-${arch}.${ext}",
+    "files": [
+      "main.js",
+      "preload.js",
+      "core.js",
+      "renderer/**",
+      "bridge/**",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.finance",
+      "identity": null
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Finance",
+      "maintainer": "Vaultice <vaultice@users.noreply.github.com>"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "vaultice",
+      "repo": "vaultice",
+      "releaseType": "release",
+      "tagNamePrefix": "desktop-v"
+    }
+  },
+  "allowScripts": {
+    "electron@38.8.6": true,
+    "electron-winstaller@5.4.0": true
+  }
+}

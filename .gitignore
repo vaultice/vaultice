@@ -8,3 +8,4 @@ web/test-*.mjs
 .env
 .env.*
 vaultice-agent.json
+konten-x/
