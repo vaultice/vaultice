@@ -99,7 +99,7 @@
 (async () => {
   const mb = (b) => (b / 1048576).toFixed(0) + " MB";
   const osOf = (n) => /\.exe$/i.test(n) ? "win" : /\.dmg$|mac.*\.zip$/i.test(n) ? "mac" : /\.AppImage$|\.deb$|\.rpm$/i.test(n) ? "linux" : null;
-  const ua = navigator.userAgent, mine = /Windows/i.test(ua) ? "win" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : null;
+  const ua = navigator.userAgent, wantOs = (location.hash || "").slice(1), mine = ["win", "mac", "linux"].includes(wantOs) ? wantOs : /Windows/i.test(ua) ? "win" : /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : null;
   const label = { win: "Windows", mac: "macOS", linux: "Linux" };
   const cta = document.getElementById("cta");
   let r;

@@ -175,5 +175,19 @@ rep('<a href="#proof" class="nav-a" style="position: relative; padding: 8px 11px
 rep('<a href="#proof" data-on-click="closeMenu" style="padding: 12px 0; border-bottom: 1px solid #141416; font-size: 16px; color: #C9C9CE">Proof</a>', '<a href="#proof" data-on-click="closeMenu" style="padding: 12px 0; border-bottom: 1px solid #141416; font-size: 16px; color: #C9C9CE">Proof</a><a href="/download/" style="padding: 12px 0; border-bottom: 1px solid #141416; font-size: 16px; color: #C9C9CE">Download the desktop app</a>');
 rep('<a href="#sdk" style="color: #8E8E94">SDK</a>', '<a href="#sdk" style="color: #8E8E94">SDK</a><a href="/download/" style="color: #8E8E94">Desktop app</a>');
 h = h.replace("document.querySelectorAll('.nav-a').forEach((el, i) => { const n = V.navItems[i]; el.style", "document.querySelectorAll('.nav-a').forEach((el, i) => { const n = V.navItems[i]; if (!n) return; el.style");
+// Desktop app section in the page body, between SDK and Live, so visitors who scroll see the download too.
+const dlBtn = (os, label, primary) => `<a href="/download/#${os}" class="dl-os" style="display: inline-flex; align-items: center; justify-content: center; min-width: 168px; padding: 14px 22px; border-radius: 12px; font-weight: 600; font-size: 15px; text-decoration: none; ${primary ? "background: linear-gradient(180deg,#FFFFFF,#CFCFD4); color: #0A0A0B" : "background: #0B0B0C; color: #ECECEF; border: 1px solid #26262A"}">${label}</a>`;
+const DESKTOP_SECTION = `<div class="dv" aria-hidden="true"><div class="bl"></div><div class="gl"></div><svg class="st" viewBox="0 0 48 24" aria-hidden="true"><path d="M24 0C24.6 9 28 11.4 48 12C28 12.6 24.6 15 24 24C23.4 15 20 12.6 0 12C20 11.4 23.4 9 24 0Z" fill="url(#dvg)"></path></svg></div>
+<section id="desktop" class="sec" style="padding: 112px 0; position: relative; overflow: hidden">
+<div class="wrap" style="text-align: center">
+<div class="rv" style="display: inline-flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 14px; color: #DEDEE2; font-weight: 500">${STAR}Vaultice Desktop</div>
+<h2 class="h2 rv" style="margin: 0 auto 16px; font-size: 44px; line-height: 1.08; letter-spacing: -0.03em; font-weight: 600; max-width: 760px; transition-delay: 0.08s">Your agents' wallets, on your desktop.</h2>
+<p class="rv" style="margin: 0 auto 36px; color: #A9A9AF; max-width: 640px; transition-delay: 0.14s">Create agent wallets, set daily limits and per-payment caps, keep a whitelist and press STOP in one click. Agent keys are made and encrypted on your computer; your owner key stays in your own browser wallet.</p>
+<div class="rv" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; transition-delay: 0.2s">${dlBtn("win", "Windows", true)}${dlBtn("mac", "macOS", false)}${dlBtn("linux", "Linux", false)}</div>
+<div class="rv" style="margin-top: 18px; font: 500 12px 'JetBrains Mono', monospace; color: #8E8E94; transition-delay: 0.24s">Free and open source · SHA-256 checksums on the <a href="/download/" style="color: #C9C9CE">download page</a></div>
+</div>
+</section>
+`;
+repRe(/(<div class="dv" aria-hidden="true">[^\n]*\n<section id="live")/, DESKTOP_SECTION + "$1");
 fs.writeFileSync(OUT, h);
 console.log("built public/index.html", (h.length / 1024).toFixed(0) + " KB");
