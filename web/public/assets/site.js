@@ -141,7 +141,7 @@
       var b = document.querySelectorAll(".pay")[+k]; pay(b.dataset.amt, b.dataset.to, b.dataset.ok === "1");
     }
     var visible = false;
-    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(log); else visible = true;
+    if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; if (visible && empty && auto) step(); }).observe(log); else visible = true;
     document.querySelectorAll(".pay").forEach(function (b) { b.addEventListener("click", function () { userTook(); pay(b.dataset.amt, b.dataset.to, b.dataset.ok === "1"); }); });
     stopBtn.addEventListener("click", function () { userTook(); stopped = !stopped; render(); add(true, stopped ? "You pressed STOP" : "You resumed payments", stopped ? "One transaction; every payment after this is refused" : "Payments allowed again within the limits", "—"); });
     $("newDay").addEventListener("click", function () { userTook(); spent = 0; render(); add(true, "A new day started", "The daily limit resets to " + LIMIT + " USDG", "—"); });
