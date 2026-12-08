@@ -24,7 +24,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="/assets/img/logo.png">
-<link rel="stylesheet" href="/assets/site.css?v=mxe6x9bm">
+<link rel="stylesheet" href="/assets/site.css?v=mxe7obyu">
 </head>
 <body>
 
@@ -32,7 +32,7 @@
   <div class="wrap">
     <a class="brand" href="#top"><img src="/assets/img/logo.png" alt="">Vaultice</a>
     <div class="nav-links">
-      <a href="#how">How it works</a><a href="#simulator">Simulator</a><a href="#x402">x402</a><a href="#desktop">Desktop</a><a href="#engine">Engine</a><a href="#sdk">SDK</a><a href="#proof">Proof</a>
+      <a href="#how">How it works</a><a href="#simulator">Simulator</a><a href="#x402">x402</a><a href="#desktop">Desktop</a><a href="#engine">Token</a><a href="#sdk">SDK</a><a href="#proof">Proof</a>
     </div>
     <div class="nav-right">
       <a class="icon-btn" href="https://x.com/vaulticecloud" target="_blank" rel="noopener" aria-label="Vaultice on X" title="Vaultice on X"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>
@@ -44,7 +44,7 @@
   </div>
 </nav>
 <div class="mobile-menu" id="mobileMenu">
-  <a href="#how">How it works</a><a href="#simulator">Simulator</a><a href="#x402">x402</a><a href="#desktop">Desktop app</a><a href="#engine">Engine</a><a href="#sdk">SDK</a><a href="#proof">Proof</a><a href="/download/">Download the desktop app</a><a href="https://x.com/vaulticecloud" target="_blank" rel="noopener">X · @vaulticecloud</a><a href="https://github.com/vaultice/vaultice" target="_blank" rel="noopener">GitHub</a>
+  <a href="#how">How it works</a><a href="#simulator">Simulator</a><a href="#x402">x402</a><a href="#desktop">Desktop app</a><a href="#engine">Token</a><a href="#sdk">SDK</a><a href="#proof">Proof</a><a href="/download/">Download the desktop app</a><a href="https://x.com/vaulticecloud" target="_blank" rel="noopener">X · @vaulticecloud</a><a href="https://github.com/vaultice/vaultice" target="_blank" rel="noopener">GitHub</a>
   <span class="ca-pill" data-ca-text>CA: Not launched</span>
 </div>
 
@@ -206,6 +206,27 @@
 <!-- ============ ENGINE -->
 <section class="sec" id="engine">
   <div class="wrap">
+    <div class="token-show">
+      <div class="coin-stage rv">
+        <div class="coin-glow" aria-hidden="true"></div>
+        <video class="coin-vid" id="coinVid" muted loop playsinline preload="none" poster="/assets/img/coin-poster.jpg" aria-label="The VAULTICE coin, rotating">
+          <source src="/assets/img/coin-spin.mp4" type="video/mp4">
+        </video>
+        <div class="coin-floor" aria-hidden="true"></div>
+      </div>
+      <div class="token-copy">
+        <div class="kicker rv">The token</div>
+        <h2 class="rv">VAULTICE</h2>
+        <p class="lead rv">Launches on Pons, Robinhood Chain. Every payment an agent makes through a Vaultice wallet sends 0.5% to the fee contract, and the contract splits it every hour.</p>
+        <dl class="token-facts rv">
+          <div><dt>Contract address</dt><dd data-ca-text>CA: Not launched</dd></div>
+          <div><dt>Chain</dt><dd>Robinhood Chain · 4663</dd></div>
+          <div><dt>Fee on agent payments</dt><dd>0.5%, split hourly</dd></div>
+          <div><dt>Changes to the split</dt><dd>2-day on-chain timelock</dd></div>
+        </dl>
+        <p class="token-note rv">The CA is posted only on this site and on <a href="https://x.com/vaulticecloud" rel="noopener">@vaulticecloud</a>. Anyone who DMs you a CA is not us.</p>
+      </div>
+    </div>
     <div class="sec-head">
       <div><div class="kicker rv">Token engine</div><h2 class="rv">A 0.5% fee on agent payments, split by contract every hour.</h2></div>
       <p class="lead rv">The split is written into the fee contract. Any change to it sits behind a 2-day timelock, visible on chain before it can take effect.</p>
@@ -332,7 +353,7 @@
   </div>
 </footer>
 
-<script src="/assets/site.js?v=mxe6x9bm" defer></script>
-<script src="/live.js?v=mxe6x9bm" defer></script>
+<script src="/assets/site.js?v=mxe7obyu" defer></script>
+<script src="/live.js?v=mxe7obyu" defer></script>
 </body>
 </html>

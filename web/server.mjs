@@ -22,7 +22,7 @@ import { createAgent } from "./agent.mjs";
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const PUB = path.join(DIR, "public");
 const PORT = +process.env.PORT || 5640;
-const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".txt": "text/plain; charset=utf-8", ".mp4": "video/mp4", ".webm": "video/webm" };
 const HEADERS = {
   "x-content-type-options": "nosniff", "referrer-policy": "strict-origin-when-cross-origin", "x-frame-options": "DENY",
   "permissions-policy": "camera=(), microphone=(), geolocation=()",
@@ -237,6 +237,19 @@ http.createServer(async (req, res) => {
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, { ...HEADERS, "content-type": "text/plain" }); return res.end("Not found"); }
     const ext = path.extname(file).toLowerCase();
+    if (ext === ".mp4" || ext === ".webm") {             // video: byte ranges (Safari/iOS need them), streamed
+      const base = { ...HEADERS, "content-type": TYPES[ext], "accept-ranges": "bytes", "cache-control": "public, max-age=86400" };
+      const m = /^bytes=([0-9]*)-([0-9]*)$/.exec(String(req.headers.range || ""));
+      if (m) {
+        let a = m[1] === "" ? Math.max(0, st.size - Number(m[2])) : Number(m[1]);
+        let b = m[1] !== "" && m[2] !== "" ? Math.min(Number(m[2]), st.size - 1) : st.size - 1;
+        if (a > b || a >= st.size) { res.writeHead(416, { ...base, "content-range": `bytes */${st.size}` }); return res.end(); }
+        res.writeHead(206, { ...base, "content-range": `bytes ${a}-${b}/${st.size}`, "content-length": b - a + 1 });
+        return req.method === "HEAD" ? res.end() : fs.createReadStream(file, { start: a, end: b }).pipe(res);
+      }
+      res.writeHead(200, { ...base, "content-length": st.size });
+      return req.method === "HEAD" ? res.end() : fs.createReadStream(file).pipe(res);
+    }
     res.writeHead(200, { ...HEADERS, "content-type": TYPES[ext] || "application/octet-stream", "cache-control": [".html", ".css", ".js"].includes(ext) ? "no-cache" : "public, max-age=86400" });
     fs.readFile(file, (e2, d) => { if (e2) { res.writeHead(500, HEADERS); return res.end(); } res.end(d); });
   });

@@ -154,3 +154,16 @@
   var npm = $("npmCopy"); if (npm) npm.addEventListener("click", function () { copy(npm, "npm i vaultice"); });
   var cc = $("codeCopy"); if (cc) cc.addEventListener("click", function () { copy(cc, $("codeBlock").innerText); });
 })();
+
+/* token showcase: play the coin only while it is on screen */
+(function () {
+  var v = document.getElementById("coinVid"); if (!v) return;
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!("IntersectionObserver" in window)) { v.preload = "auto"; v.play().catch(function () {}); return; }
+  new IntersectionObserver(function (es) {
+    es.forEach(function (e) {
+      if (e.isIntersecting) { if (v.preload !== "auto") { v.preload = "auto"; v.load(); } v.play().catch(function () {}); }
+      else v.pause();
+    });
+  }, { rootMargin: "200px 0px" }).observe(v);
+})();

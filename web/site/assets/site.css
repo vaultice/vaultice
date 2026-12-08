@@ -310,3 +310,20 @@ html, body { overflow-x: clip; }
 .ring-card .ph[data-img] { background-image: linear-gradient(90deg, rgba(3,3,4,.55), rgba(3,3,4,.6) 35%, rgba(3,3,4,.94) 70%), var(--img); background-position: 0 0, left center; background-size: 100% 100%, cover; }
 @media (max-width: 980px) { .photo-card { min-height: 0; padding-top: calc(62vw + 10px); } }
 .ring-card .ph { opacity: .32; } @media (max-width: 980px) { .ring-card .ph { opacity: .22; } }
+
+/* token showcase (3D coin) */
+.token-show { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: center; margin-bottom: 110px; }
+.coin-stage { position: relative; width: min(520px, 100%); aspect-ratio: 1; margin: 0 auto; }
+.coin-glow { position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(closest-side, rgba(200,214,235,.13), rgba(200,214,235,.04) 55%, transparent 75%); filter: blur(6px); }
+.coin-vid { position: relative; width: 100%; height: 100%; object-fit: cover; display: block; background: var(--bg);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 60%, transparent 71%); mask-image: radial-gradient(circle at 50% 50%, #000 60%, transparent 71%); }
+.coin-floor { position: absolute; left: 22%; right: 22%; bottom: 3%; height: 7%; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,.85), transparent); filter: blur(10px); z-index: -1; }
+.token-copy h2 { font-size: clamp(44px, 6vw, 84px); letter-spacing: -.05em; line-height: .95; margin: 14px 0 18px; background: linear-gradient(180deg, #ffffff 0%, #c9ccd2 45%, #7d8088 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.token-facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 28px 0 0; }
+.token-facts div { padding: 14px 16px; border-radius: 14px; background: rgba(255,255,255,.025); border: 1px solid var(--line); min-width: 0; }
+.token-facts dt { font: 500 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tx4); margin-bottom: 6px; }
+.token-facts dd { margin: 0; font: 600 14px var(--mono); color: var(--tx); overflow-wrap: anywhere; }
+.token-note { margin-top: 18px; font-size: 13px; color: var(--tx3); }
+.token-note a { color: var(--tx2); }
+@media (max-width: 980px) { .token-show { grid-template-columns: 1fr; gap: 20px; margin-bottom: 80px; } .coin-stage { width: min(420px, 86vw); } .token-copy { text-align: left; } }
+@media (max-width: 520px) { .token-facts { grid-template-columns: 1fr; } }
